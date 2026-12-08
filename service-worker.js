@@ -28,6 +28,8 @@ const STATIC_ASSETS = [
   basePath + '/login.html',
   basePath + '/signup.html',
   basePath + '/styles.css',
+  basePath + '/modern-shop.css',
+  basePath + '/modern-shop.js',
   basePath + '/terminal-effects.css',
   basePath + '/terminal-effects.js',
   basePath + '/homepage-compact.css',
