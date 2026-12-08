@@ -29,8 +29,8 @@ async function testModernAesthetic() {
     const desktopPage = await desktopContext.newPage();
     await desktopPage.goto('http://localhost:8080/knight-watts-auto-parts/', { waitUntil: 'networkidle' });
     
-    // Wait for boot to finish
-    await desktopPage.waitForTimeout(1500);
+    // Wait for boot to finish and animations to settle
+    await desktopPage.waitForTimeout(2500);
     
     // Top of homepage
     await desktopPage.screenshot({ 
@@ -66,7 +66,7 @@ async function testModernAesthetic() {
     // Mobile shop
     const mobilePage = await mobileContext.newPage();
     await mobilePage.goto('http://localhost:8080/knight-watts-auto-parts/', { waitUntil: 'networkidle' });
-    await mobilePage.waitForTimeout(1500);
+    await mobilePage.waitForTimeout(2500);
     
     await mobilePage.screenshot({ 
         path: 'test-artifacts/modern-shop-mobile-top.png',
