@@ -1,0 +1,373 @@
+/* Secure Intelligence Terminal Aesthetic - Knight Watts Auto Parts */
+
+/* ==================== Boot Sequence ==================== */
+#terminalBoot {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #0a0a0a;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #00ff41;
+    font-family: 'Courier New', Courier, monospace;
+    padding: 20px;
+    transition: opacity 0.4s ease-out;
+}
+
+#terminalBoot.hiding {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#terminalBoot.hidden {
+    display: none;
+}
+
+.terminal-scanline {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 255, 65, 0.03) 0px,
+        rgba(0, 255, 65, 0.03) 1px,
+        transparent 1px,
+        transparent 2px
+    );
+    pointer-events: none;
+    animation: scanlines 8s linear infinite;
+    opacity: 0.6;
+}
+
+@keyframes scanlines {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(10px); }
+}
+
+.terminal-glitch {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #00ff41;
+    opacity: 0;
+    pointer-events: none;
+    animation: glitch 0.3s ease-in-out;
+    animation-delay: 0.5s;
+}
+
+@keyframes glitch {
+    0%, 100% { opacity: 0; }
+    10% { opacity: 0.1; transform: translate(2px, 1px); }
+    20% { opacity: 0; }
+    30% { opacity: 0.15; transform: translate(-1px, -2px); }
+    40% { opacity: 0; }
+}
+
+.terminal-content {
+    position: relative;
+    z-index: 1;
+    max-width: 600px;
+    width: 100%;
+}
+
+.terminal-logo {
+    text-align: center;
+    margin-bottom: 32px;
+    animation: fadeIn 0.3s ease-out;
+}
+
+.terminal-logo svg {
+    filter: drop-shadow(0 0 10px rgba(0, 255, 65, 0.5));
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.terminal-lines {
+    font-size: 14px;
+    line-height: 1.8;
+    letter-spacing: 0.5px;
+}
+
+.terminal-line {
+    opacity: 0;
+    animation: typeLine 0.6s ease-out forwards;
+    margin: 4px 0;
+    text-shadow: 0 0 5px rgba(0, 255, 65, 0.7);
+}
+
+.terminal-line:nth-child(1) { animation-delay: 0s; }
+.terminal-line:nth-child(2) { animation-delay: 0.2s; }
+.terminal-line:nth-child(3) { animation-delay: 0.4s; }
+.terminal-line:nth-child(4) { animation-delay: 0.6s; }
+.terminal-line:nth-child(5) { animation-delay: 0.8s; }
+.terminal-line:nth-child(6) { animation-delay: 1.0s; }
+
+@keyframes typeLine {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.terminal-cursor {
+    display: inline-block;
+    width: 8px;
+    height: 16px;
+    background: #00ff41;
+    animation: blink 1s step-end infinite;
+    margin-left: 4px;
+}
+
+@keyframes blink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0; }
+}
+
+.terminal-skip {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(0, 255, 65, 0.6);
+    font-size: 12px;
+    text-align: center;
+    animation: fadeIn 1s ease-out;
+    animation-delay: 0.8s;
+    animation-fill-mode: both;
+}
+
+.terminal-skip button {
+    background: none;
+    border: 1px solid rgba(0, 255, 65, 0.4);
+    color: #00ff41;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    margin-top: 8px;
+    transition: all 0.2s;
+    border-radius: 4px;
+}
+
+.terminal-skip button:hover,
+.terminal-skip button:focus {
+    background: rgba(0, 255, 65, 0.1);
+    border-color: #00ff41;
+    outline: none;
+}
+
+/* ==================== Admin Auth Boot ==================== */
+#authBoot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #0a0a0a;
+    z-index: 9999;
+    color: #00ff41;
+    font-family: 'Courier New', Courier, monospace;
+    flex-direction: column;
+    gap: 24px;
+}
+
+#authBoot .terminal-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid rgba(0, 255, 65, 0.2);
+    border-top-color: #00ff41;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+#authBoot .terminal-status {
+    font-size: 14px;
+    text-shadow: 0 0 5px rgba(0, 255, 65, 0.7);
+}
+
+/* ==================== Page Transitions ==================== */
+.page-transition {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #0a0a0a;
+    z-index: 9000;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.page-transition.active {
+    animation: wipeIn 0.4s ease-out forwards;
+}
+
+@keyframes wipeIn {
+    0% {
+        opacity: 1;
+        clip-path: inset(0 0 100% 0);
+    }
+    50% {
+        opacity: 1;
+        clip-path: inset(0 0 0 0);
+    }
+    100% {
+        opacity: 0;
+        clip-path: inset(0 0 0 0);
+    }
+}
+
+/* ==================== Loading States ==================== */
+.terminal-loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #00ff41;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+}
+
+.terminal-loading::before {
+    content: '';
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(0, 255, 65, 0.3);
+    border-top-color: #00ff41;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+/* Loading spinner replacement for existing loaders */
+.loading-spinner,
+.spinner {
+    border-color: rgba(0, 255, 65, 0.3);
+    border-top-color: #00ff41;
+}
+
+/* Terminal-style loading text */
+.loading-text {
+    font-family: 'Courier New', Courier, monospace;
+    color: #00ff41;
+    text-shadow: 0 0 5px rgba(0, 255, 65, 0.5);
+}
+
+/* ==================== Heading Decode Effect ==================== */
+.decode-text {
+    position: relative;
+    display: inline-block;
+}
+
+.decode-text.decoding::after {
+    content: attr(data-text);
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: #00ff41;
+    animation: decode 0.6s ease-out;
+    pointer-events: none;
+}
+
+@keyframes decode {
+    0% {
+        opacity: 1;
+        filter: blur(2px);
+        text-shadow: 0 0 10px #00ff41;
+    }
+    50% {
+        opacity: 0.8;
+        filter: blur(1px);
+    }
+    100% {
+        opacity: 0;
+        filter: blur(0);
+    }
+}
+
+/* ==================== Reduced Motion Support ==================== */
+@media (prefers-reduced-motion: reduce) {
+    #terminalBoot {
+        display: none !important;
+    }
+    
+    .terminal-scanline,
+    .terminal-glitch,
+    .terminal-cursor,
+    .decode-text.decoding::after {
+        animation: none !important;
+    }
+    
+    .terminal-line {
+        opacity: 1 !important;
+        animation: none !important;
+        transform: none !important;
+    }
+    
+    .page-transition.active {
+        animation: none !important;
+        opacity: 0 !important;
+    }
+    
+    .terminal-loading::before,
+    .loading-spinner,
+    .spinner {
+        animation: none !important;
+    }
+}
+
+/* ==================== Mobile Optimizations ==================== */
+@media (max-width: 768px) {
+    #terminalBoot {
+        font-size: 12px;
+    }
+    
+    .terminal-lines {
+        font-size: 12px;
+    }
+    
+    .terminal-logo svg {
+        width: 50px;
+        height: 50px;
+    }
+}
+
+/* ==================== Tasteful Accents ==================== */
+/* Subtle terminal glow on interactive elements */
+button:hover,
+.btn:hover,
+a.nav-link:hover {
+    text-shadow: 0 0 8px rgba(0, 255, 65, 0.3);
+}
+
+/* Terminal-style focus states */
+button:focus-visible,
+.btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid rgba(0, 255, 65, 0.5);
+    outline-offset: 2px;
+}

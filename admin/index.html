@@ -21,10 +21,11 @@
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192x192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="./icon-512x512.png">
     <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="admin.css?v=1.5.4-sw-reload-guard">
-    <link rel="stylesheet" href="jarvis-theme.css?v=1.5.4-sw-reload-guard">
-    <link rel="stylesheet" href="sales.css?v=1.5.4-sw-reload-guard">
-    <link rel="stylesheet" href="finance.css?v=1.5.4-sw-reload-guard">
+    <link rel="stylesheet" href="admin.css?v=1.5.5-terminal-aesthetic">
+    <link rel="stylesheet" href="jarvis-theme.css?v=1.5.5-terminal-aesthetic">
+    <link rel="stylesheet" href="sales.css?v=1.5.5-terminal-aesthetic">
+    <link rel="stylesheet" href="finance.css?v=1.5.5-terminal-aesthetic">
+    <link rel="stylesheet" href="../terminal-effects.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -33,10 +34,35 @@
     <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.3.0/model-viewer.min.js"></script>
 </head>
 <body>
-    <!-- Shown until session check finishes — login stays hidden so reloads do not flash the sign-in form -->
-    <div id="authBoot" class="auth-boot" aria-live="polite" aria-busy="true">
-        <div class="loading-spinner"></div>
-        <p>Loading admin…</p>
+    <!-- Terminal Boot Sequence -->
+    <div id="terminalBoot">
+        <div class="terminal-scanline"></div>
+        <div class="terminal-glitch"></div>
+        <div class="terminal-content">
+            <div class="terminal-logo">
+                <svg width="60" height="60" viewBox="0 0 40 40" fill="none">
+                    <path d="M20 5L35 15V25L20 35L5 25V15L20 5Z" stroke="#00ff41" stroke-width="2" fill="none"/>
+                    <circle cx="20" cy="20" r="6" fill="#00ff41"/>
+                    <path d="M15 20L18 23L25 16" stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div class="terminal-lines">
+                <div class="terminal-line">&gt; KNIGHT WATTS ADMIN TERMINAL</div>
+                <div class="terminal-line">&gt; SECURE ACCESS REQUIRED</div>
+                <div class="terminal-line">&gt; INITIALIZING AUTHENTICATION...</div>
+                <div class="terminal-line">&gt; LOADING ADMIN INTERFACE...</div>
+                <div class="terminal-line">&gt; SYSTEM READY<span class="terminal-cursor"></span></div>
+            </div>
+        </div>
+        <div class="terminal-skip">
+            <button>SKIP &gt;&gt;</button>
+        </div>
+    </div>
+    
+    <!-- Auth Boot Spinner (shown during session check) -->
+    <div id="authBoot" style="display: none;">
+        <div class="terminal-spinner"></div>
+        <div class="terminal-status">VERIFYING SESSION...</div>
     </div>
 
     <div id="loginScreen" class="login-screen" style="display: none;">
@@ -304,17 +330,18 @@
         </main>
     </div>
 
-    <script src="../js/site-base.js?v=1.5.4-sw-reload-guard"></script>
-    <script src="roles.js?v=1.5.4-sw-reload-guard"></script>
-    <script src="passkeys.js?v=1.5.4-sw-reload-guard"></script>
-    <script src="admin.js?v=1.5.4-sw-reload-guard"></script>
-    <script src="staff.js?v=1.5.4-sw-reload-guard"></script>
-    <script src="telemetry.js?v=1.5.4-sw-reload-guard"></script>
-    <script src="deliveries.js?v=1.5.4-sw-reload-guard"></script>
-    <script src="messages.js?v=1.5.4-sw-reload-guard"></script>
-    <script src="sales.js?v=1.5.4-sw-reload-guard"></script>
-    <script src="finance-reports.js?v=1.5.4-sw-reload-guard"></script>
-    <script src="finance-payroll.js?v=1.5.4-sw-reload-guard"></script>
-    <script src="finance.js?v=1.5.4-sw-reload-guard"></script>
+    <script src="../js/site-base.js?v=1.5.5-terminal-aesthetic"></script>
+    <script src="roles.js?v=1.5.5-terminal-aesthetic"></script>
+    <script src="passkeys.js?v=1.5.5-terminal-aesthetic"></script>
+    <script src="admin.js?v=1.5.5-terminal-aesthetic"></script>
+    <script src="staff.js?v=1.5.5-terminal-aesthetic"></script>
+    <script src="telemetry.js?v=1.5.5-terminal-aesthetic"></script>
+    <script src="deliveries.js?v=1.5.5-terminal-aesthetic"></script>
+    <script src="messages.js?v=1.5.5-terminal-aesthetic"></script>
+    <script src="sales.js?v=1.5.5-terminal-aesthetic"></script>
+    <script src="finance-reports.js?v=1.5.5-terminal-aesthetic"></script>
+    <script src="finance-payroll.js?v=1.5.5-terminal-aesthetic"></script>
+    <script src="finance.js?v=1.5.5-terminal-aesthetic"></script>
+    <script src="../terminal-effects.js"></script>
 </body>
 </html>
