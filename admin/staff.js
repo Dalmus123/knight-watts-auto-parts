@@ -368,6 +368,7 @@ async function submitAddStaff(event) {
 
 /** Mandatory password change gate — blocks admin panel until cleared */
 function showMustChangePasswordScreen(profile) {
+  if (typeof hideAuthBoot === 'function') hideAuthBoot();
   const loginScreen = document.getElementById('loginScreen');
   const adminPanel = document.getElementById('adminPanel');
   if (loginScreen) loginScreen.style.display = 'none';

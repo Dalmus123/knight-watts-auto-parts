@@ -21,10 +21,10 @@
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192x192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="./icon-512x512.png">
     <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="admin.css?v=1.5.3-deliberate-tap">
-    <link rel="stylesheet" href="jarvis-theme.css?v=1.5.3-deliberate-tap">
-    <link rel="stylesheet" href="sales.css?v=1.5.3-deliberate-tap">
-    <link rel="stylesheet" href="finance.css?v=1.5.3-deliberate-tap">
+    <link rel="stylesheet" href="admin.css?v=1.5.4-sw-reload-guard">
+    <link rel="stylesheet" href="jarvis-theme.css?v=1.5.4-sw-reload-guard">
+    <link rel="stylesheet" href="sales.css?v=1.5.4-sw-reload-guard">
+    <link rel="stylesheet" href="finance.css?v=1.5.4-sw-reload-guard">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -33,7 +33,13 @@
     <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.3.0/model-viewer.min.js"></script>
 </head>
 <body>
-    <div id="loginScreen" class="login-screen">
+    <!-- Shown until session check finishes — login stays hidden so reloads do not flash the sign-in form -->
+    <div id="authBoot" class="auth-boot" aria-live="polite" aria-busy="true">
+        <div class="loading-spinner"></div>
+        <p>Loading admin…</p>
+    </div>
+
+    <div id="loginScreen" class="login-screen" style="display: none;">
         <div class="login-container">
             <div class="login-logo">
                 <svg width="60" height="60" viewBox="0 0 40 40" fill="none">
@@ -298,17 +304,17 @@
         </main>
     </div>
 
-    <script src="../js/site-base.js?v=1.5.3-deliberate-tap"></script>
-    <script src="roles.js?v=1.5.3-deliberate-tap"></script>
-    <script src="passkeys.js?v=1.5.3-deliberate-tap"></script>
-    <script src="admin.js?v=1.5.3-deliberate-tap"></script>
-    <script src="staff.js?v=1.5.3-deliberate-tap"></script>
-    <script src="telemetry.js?v=1.5.3-deliberate-tap"></script>
-    <script src="deliveries.js?v=1.5.3-deliberate-tap"></script>
-    <script src="messages.js?v=1.5.3-deliberate-tap"></script>
-    <script src="sales.js?v=1.5.3-deliberate-tap"></script>
-    <script src="finance-reports.js?v=1.5.3-deliberate-tap"></script>
-    <script src="finance-payroll.js?v=1.5.3-deliberate-tap"></script>
-    <script src="finance.js?v=1.5.3-deliberate-tap"></script>
+    <script src="../js/site-base.js?v=1.5.4-sw-reload-guard"></script>
+    <script src="roles.js?v=1.5.4-sw-reload-guard"></script>
+    <script src="passkeys.js?v=1.5.4-sw-reload-guard"></script>
+    <script src="admin.js?v=1.5.4-sw-reload-guard"></script>
+    <script src="staff.js?v=1.5.4-sw-reload-guard"></script>
+    <script src="telemetry.js?v=1.5.4-sw-reload-guard"></script>
+    <script src="deliveries.js?v=1.5.4-sw-reload-guard"></script>
+    <script src="messages.js?v=1.5.4-sw-reload-guard"></script>
+    <script src="sales.js?v=1.5.4-sw-reload-guard"></script>
+    <script src="finance-reports.js?v=1.5.4-sw-reload-guard"></script>
+    <script src="finance-payroll.js?v=1.5.4-sw-reload-guard"></script>
+    <script src="finance.js?v=1.5.4-sw-reload-guard"></script>
 </body>
 </html>

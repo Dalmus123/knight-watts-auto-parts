@@ -5,7 +5,7 @@
 // IMPORTANT: bump CACHE_NAME on every admin auth / role change so iPhone PWAs
 // drop stale admin.js (old allowlists that rejected ceo/cfo/coo/cos).
 
-const CACHE_NAME = 'knight-watts-v1.5.3-deliberate-tap';
+const CACHE_NAME = 'knight-watts-v1.5.4-sw-reload-guard';
 const OFFLINE_PATH = '/offline.html';
 
 // Site root from SW script directory — works for:
