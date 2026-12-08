@@ -30,6 +30,7 @@
                 <nav class="nav">
                     <a href="index.html" class="nav-link">Home</a>
                     <a href="index.html#products" class="nav-link">Parts</a>
+                    <a href="filaments.html" class="nav-link">Filaments</a>
                     <a href="3d-printing.html" class="nav-link">3D Printing</a>
                     <a href="index.html#locations" class="nav-link">Locations</a>
                     <a href="index.html#contact" class="nav-link">Contact</a>
@@ -61,6 +62,7 @@
             <h2>Your cart is empty</h2>
             <p>Add some parts to get started!</p>
             <a href="index.html#products" class="btn-retro btn-retro--inline">Browse Parts</a>
+            <a href="filaments.html" class="btn-retro btn-retro--inline" style="margin-left: 8px;">Shop Filaments</a>
         </div>
 
         <div id="checkoutContent" class="checkout-grid">
@@ -104,6 +106,11 @@
                     <div class="form-group">
                         <label for="orderNotes">Order Notes (Optional)</label>
                         <textarea id="orderNotes" rows="3" placeholder="Special instructions, vehicle details, etc."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="referralCode">Sales referral code (Optional)</label>
+                        <input type="text" id="referralCode" maxlength="16" placeholder="e.g. MWANGI01" autocomplete="off" spellcheck="false">
+                        <small style="color: var(--text-muted, #888);">From a salesperson’s link or code — helps them earn commission.</small>
                     </div>
                 </section>
 
@@ -223,6 +230,7 @@
         </div>
     </div>
 
+    <script src="js/referral.js"></script>
     <script>
         /**
          * M-Pesa business number — REPLACE when the real Paybill/Till is confirmed.
@@ -269,6 +277,18 @@
             renderCart();
             renderMpesaInstructions();
             updateCompleteButtonState();
+
+            // Prefill referral from ?ref= link (js/referral.js)
+            var refInput = document.getElementById('referralCode');
+            if (refInput && window.kwReferral) {
+                var existing = window.kwReferral.getCode();
+                if (existing) refInput.value = existing;
+                refInput.addEventListener('change', function () {
+                    if (refInput.value.trim()) {
+                        window.kwReferral.setCode(refInput.value, 'referral_code');
+                    }
+                });
+            }
 
             document.getElementById('deliveryLocation').addEventListener('change', function (e) {
                 const addressGroup = document.getElementById('addressGroup');
@@ -413,6 +433,12 @@
                 return;
             }
 
+            var referralCode = (document.getElementById('referralCode') && document.getElementById('referralCode').value.trim()) ||
+                (window.kwReferral && window.kwReferral.getCode()) || '';
+            if (referralCode && window.kwReferral) {
+                window.kwReferral.setCode(referralCode, window.kwReferral.getSource());
+            }
+
             var orderData = {
                 orderId: 'KW' + Date.now(),
                 customer: {
@@ -426,6 +452,7 @@
                     notes: document.getElementById('orderNotes').value.trim()
                 },
                 items: cart,
+                referralCode: referralCode,
                 payment: {
                     method: selectedPaymentMethod,
                     amount: cart.reduce(function (total, item) {

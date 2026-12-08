@@ -9,6 +9,16 @@
     <meta name="google-site-verification" content="z3PHoTc8og7X4PBNK6mYsvaYoCJj1ZnAyJ4FV6u7jDg" />
     <meta name="description" content="3D Car Spare Parts Kenya - Buy quality auto parts online in Embu and Garissa">
     <title>Knight Watts Auto Parts | 3D Printed Parts & Quality Spares | Embu & Garissa</title>
+    <link rel="canonical" href="https://knightwatts.co.ke/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Knight Watts Auto Parts">
+    <meta property="og:title" content="Knight Watts Auto Parts | 3D Printed Parts & Quality Spares">
+    <meta property="og:description" content="3D Car Spare Parts Kenya - Buy quality auto parts online in Embu and Garissa">
+    <meta property="og:url" content="https://knightwatts.co.ke/">
+    <meta property="og:image" content="https://knightwatts.co.ke/icon-512x512.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Knight Watts Auto Parts">
+    <meta name="twitter:description" content="3D Car Spare Parts Kenya - Embu & Garissa">
     
     <!-- PWA Meta Tags -->
     <link rel="manifest" href="./manifest.json">
@@ -47,9 +57,11 @@
                 <nav class="nav">
                     <a href="#home" class="nav-link active">Home</a>
                     <a href="#products" class="nav-link">Parts</a>
-                    <a href="3d-printing.html" class="nav-link">🖨️ 3D Printing</a>
+                    <a href="filaments.html" class="nav-link">Filaments</a>
+                    <a href="3d-printing.html" class="nav-link">3D Printing</a>
                     <a href="#locations" class="nav-link">Locations</a>
                     <a href="#contact" class="nav-link">Contact</a>
+                    <a href="faq.html" class="nav-link">FAQ</a>
                 </nav>
                 <div class="header-actions">
                     <button class="location-btn" id="locationBtn" title="Filter products by location">
@@ -122,6 +134,30 @@
                             <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
                         </svg>
                         <span>M-Pesa Ready</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Filaments feature block -->
+    <section class="filaments-feature" id="filaments-feature" aria-labelledby="filaments-feature-title">
+        <div class="container">
+            <div class="filaments-feature-inner">
+                <div class="filaments-feature-copy">
+                    <p class="filaments-feature-eyebrow">Major product line</p>
+                    <h2 id="filaments-feature-title">3D Printer Filaments</h2>
+                    <p>PLA, PETG, ABS, TPU &amp; ASA — filter by diameter, colour, spool weight, brand, and price in KES. Stocked alongside our custom print service.</p>
+                    <div class="filaments-feature-actions">
+                        <a href="filaments.html" class="btn btn-primary">Shop Filaments</a>
+                        <a href="3d-printing.html" class="btn btn-outline">Custom 3D Print</a>
+                    </div>
+                </div>
+                <div class="filaments-feature-visual" aria-hidden="true">
+                    <div class="filament-spool-graphic">
+                        <span class="spool-ring"></span>
+                        <span class="spool-core"></span>
+                        <span class="spool-label">FILAMENT</span>
                     </div>
                 </div>
             </div>
@@ -255,12 +291,27 @@
                         </div>
                     </div>
                 </div>
-                <form class="contact-form" id="contactForm">
-                    <input type="text" placeholder="Your Name" required>
-                    <input type="tel" placeholder="Phone Number" required>
-                    <input type="text" placeholder="Vehicle Make & Model">
-                    <textarea placeholder="What parts do you need?" rows="4" required></textarea>
-                    <button type="submit" class="btn btn-primary">Send Inquiry</button>
+                <form class="contact-form" id="contactForm" data-source="home-contact">
+                    <input type="text" name="name" placeholder="Your Name" required maxlength="100" autocomplete="name" aria-label="Your name">
+                    <input type="tel" name="phone" placeholder="Phone Number" required minlength="5" maxlength="30" autocomplete="tel" aria-label="Phone number">
+                    <input type="email" name="email" placeholder="Email (optional)" maxlength="254" autocomplete="email" aria-label="Email address (optional)">
+                    <select name="topic" aria-label="What is your message about?">
+                        <option value="parts">Parts enquiry</option>
+                        <option value="3d-printing">3D printing / custom part</option>
+                        <option value="order">An existing order</option>
+                        <option value="general">Something else</option>
+                    </select>
+                    <input type="text" name="vehicle" placeholder="Vehicle Make & Model" maxlength="120" aria-label="Vehicle make and model">
+                    <textarea name="message" placeholder="What parts do you need?" rows="4" required minlength="5" maxlength="2000" aria-label="Your message"></textarea>
+                    <!-- Honeypot: hidden from people, bots tend to fill it -->
+                    <div class="hp-field" aria-hidden="true">
+                        <label>Leave this field empty
+                            <input type="text" name="website" tabindex="-1" autocomplete="off">
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="contactSubmitBtn">Send Inquiry</button>
+                    <p class="contact-form-status" id="contactFormStatus" role="status" aria-live="polite"></p>
+                    <p class="contact-form-hint">Common questions? See our <a href="faq.html">FAQ</a>.</p>
                 </form>
             </div>
         </div>
@@ -277,8 +328,10 @@
                 <div class="footer-section">
                     <h4>Quick Links</h4>
                     <a href="#products">Browse Parts</a>
+                    <a href="filaments.html">Filaments</a>
                     <a href="#locations">Our Locations</a>
                     <a href="#contact">Contact Us</a>
+                    <a href="faq.html">FAQ</a>
                 </div>
                 <div class="footer-section">
                     <h4>Payment Methods</h4>
@@ -362,11 +415,14 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase/config.js"></script>
+    <script src="js/site-base.js?v=1.4.3-domain"></script>
     <script src="js/backend-integration.js"></script>
+    <script src="js/contact-form.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
     <!-- Google Model Viewer for 3D GLB/GLTF display and AR support -->
     <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.3.0/model-viewer.min.js"></script>
     <script src="js/pwa-nav.js"></script>
+    <script src="js/referral.js"></script>
     <script src="app.js"></script>
     <script src="grokbot.js"></script>
     <script src="ai-chat-widget.js"></script>

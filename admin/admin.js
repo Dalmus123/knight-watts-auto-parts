@@ -8,6 +8,7 @@ let currentUser = null;
 let currentUserProfile = null;
 let currentRoute = 'dashboard';
 let allProducts = []; // Store all products for filtering
+let hasLandedOnRoleHome = false;
 
 /**
  * Activate only on a deliberate tap/click — not when the user scrolls.
@@ -128,10 +129,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else {
             // No session - show login screen
             loginScreen.style.display = 'flex';
+            setupPasskeyLogin();
         }
     } catch (error) {
         console.error('Auth initialization error:', error);
         loginScreen.style.display = 'flex';
+        setupPasskeyLogin();
     }
     
     // Set up auth listeners
@@ -150,33 +153,85 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupServiceWorkerUpdate();
 });
 
-// Service Worker Update Handling
+function setupPasskeyLogin() {
+    if (typeof wirePasskeyLoginUI !== 'function' || !supabaseClient) return;
+    wirePasskeyLoginUI({
+        supabase: supabaseClient,
+        passkeyButtonId: 'loginPasskeyBtn',
+        errorDivId: 'loginError',
+        onSignedIn: async (data) => {
+            if (data?.user) await loadUserProfile(data.user);
+        }
+    });
+}
+
+// Service Worker Update Handling — force new versions (stale admin.js omitted ceo/cfo/coo/cos)
+const EXPECTED_SW_CACHE = 'knight-watts-v1.5.2-messages';
+let swForceReloading = false;
+
+function forceAppReload(reason) {
+    if (swForceReloading) return;
+    swForceReloading = true;
+    console.info('[Admin] Forcing reload:', reason);
+    const url = new URL(window.location.href);
+    url.searchParams.set('sw', Date.now().toString(36));
+    window.location.replace(url.toString());
+}
+
 function setupServiceWorkerUpdate() {
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('../service-worker.js').then(registration => {
-            // Check for updates every 60 seconds
-            setInterval(() => {
-                registration.update();
-            }, 60000);
-            
-            // Listen for updates
-            registration.addEventListener('updatefound', () => {
-                const newWorker = registration.installing;
-                
-                newWorker.addEventListener('statechange', () => {
-                    if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                        // New service worker available
+    if (!('serviceWorker' in navigator)) return;
+
+    navigator.serviceWorker.addEventListener('message', (event) => {
+        if (event.data?.type === 'FORCE_RELOAD') {
+            forceAppReload(event.data.reason || 'FORCE_RELOAD');
+        }
+        if (event.data?.type === 'CACHE_NAME' && event.data.cacheName &&
+            event.data.cacheName !== EXPECTED_SW_CACHE) {
+            forceAppReload('cache-name-mismatch');
+        }
+    });
+
+    // Scope = site root (custom domain / or /knight-watts-auto-parts/)
+    const swUrl = new URL('../service-worker.js', window.location.href);
+    const swScope = new URL('../', window.location.href);
+    navigator.serviceWorker.register(swUrl.href, { scope: swScope.pathname }).then((registration) => {
+        const activateWaiting = () => {
+            if (registration.waiting) {
+                registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+        };
+
+        // If a waiting worker already exists, take it immediately
+        activateWaiting();
+
+        registration.addEventListener('updatefound', () => {
+            const newWorker = registration.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed') {
+                    if (navigator.serviceWorker.controller) {
+                        // Auto-activate — don't wait for the banner click
+                        newWorker.postMessage({ type: 'SKIP_WAITING' });
                         showUpdateNotification();
                     }
-                });
+                }
             });
         });
-        
-        // Handle controller change (when new SW takes over)
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-            window.location.reload();
-        });
-    }
+
+        // Ask the active worker its cache name; mismatch → reload
+        if (navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({ type: 'GET_CACHE_NAME' });
+        }
+
+        // Check for updates on load and every 30s
+        registration.update().catch(() => {});
+        setInterval(() => registration.update().catch(() => {}), 30000);
+    }).catch((err) => console.warn('SW register failed', err));
+
+    // Handle controller change (when new SW takes over)
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        forceAppReload('controllerchange');
+    });
 }
 
 function showUpdateNotification() {
@@ -216,7 +271,9 @@ function setupAuthListeners() {
         if (event === 'SIGNED_IN') {
             await loadUserProfile(session.user);
         } else if (event === 'SIGNED_OUT') {
+            hasLandedOnRoleHome = false;
             showLoginScreen();
+            setupPasskeyLogin();
         }
     });
 }
@@ -286,15 +343,28 @@ async function loadUserProfile(user) {
             throw error;
         }
         
-        // Validate staff access - only allow owner, admin, hq_readonly, and print_operator
-        const allowedRoles = ['owner', 'admin', 'hq_readonly', 'print_operator'];
+        // Validate staff access — always union C-suite even if a stale roles.js loaded
+        const fallbackStaff = ['owner', 'admin', 'ceo', 'cfo', 'coo', 'cos', 'hq_readonly', 'print_operator', 'chief_of_sales', 'sales_rep'];
+        const fromRolesJs = (typeof STAFF_ROLES !== 'undefined' && Array.isArray(STAFF_ROLES)) ? STAFF_ROLES : [];
+        const allowedRoles = Array.from(new Set([...fallbackStaff, ...fromRolesJs]));
         if (!allowedRoles.includes(profile.role)) {
-            await denyStaffAccess('Access denied. This admin panel is for staff only. You have been signed out.');
+            await denyStaffAccess(
+                `Access denied for role "${profile.role}". This admin panel is for staff only. You have been signed out.`
+            );
             return;
         }
         
         currentUser = user;
         currentUserProfile = profile;
+
+        // Forced first-login / post-reset password change — block all admin pages
+        if (profile.must_change_password) {
+            if (typeof removePasswordGates === 'function') removePasswordGates();
+            if (typeof showMustChangePasswordScreen === 'function') {
+                showMustChangePasswordScreen(profile);
+                return;
+            }
+        }
         
         showAdminPanel();
     } catch (error) {
@@ -306,26 +376,59 @@ async function loadUserProfile(user) {
 function showLoginScreen() {
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('adminPanel').style.display = 'none';
+    if (typeof removePasswordGates === 'function') removePasswordGates();
     currentUser = null;
     currentUserProfile = null;
 }
 
 function showAdminPanel() {
+    // Never show admin chrome while password change is required
+    if (currentUserProfile?.must_change_password) {
+        if (typeof showMustChangePasswordScreen === 'function') {
+            showMustChangePasswordScreen(currentUserProfile);
+        }
+        return;
+    }
+
+    // Stop login Conditional UI so Security → Register passkey is not blocked by a pending get()
+    if (typeof abortPasskeyConditionalUI === 'function') {
+        abortPasskeyConditionalUI('show-admin-panel');
+    }
+
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('adminPanel').style.display = 'flex';
     
     // Update user info
     document.getElementById('userName').textContent = currentUserProfile.full_name || 'User';
     document.getElementById('userEmail').textContent = currentUserProfile.email;
-    document.getElementById('userRole').textContent = currentUserProfile.role.toUpperCase();
+    const roleLabel = typeof formatRoleLabel === 'function'
+        ? formatRoleLabel(currentUserProfile.role)
+        : currentUserProfile.role.toUpperCase();
+    document.getElementById('userRole').textContent = roleLabel;
     
-    // Show/hide owner-only features
-    const ownerOnly = document.querySelectorAll('.owner-only');
-    ownerOnly.forEach(el => {
-        el.style.display = currentUserProfile.role === 'owner' ? 'flex' : 'none';
-    });
-    
-    // Don't call loadPage directly - routing will handle it
+    // Role-based sidebar (RLS still enforces data jurisdiction)
+    if (typeof updateRoleNavVisibility === 'function') {
+        updateRoleNavVisibility();
+    } else {
+        const ownerOnly = document.querySelectorAll('.owner-only');
+        ownerOnly.forEach(el => {
+            el.style.display = ['owner', 'ceo'].includes(currentUserProfile.role) ? 'flex' : 'none';
+        });
+        if (typeof updateSalesNavVisibility === 'function') {
+            updateSalesNavVisibility();
+        }
+    }
+
+    // Land each role on its home desk once per session
+    if (!hasLandedOnRoleHome && typeof getRoleHome === 'function') {
+        hasLandedOnRoleHome = true;
+        const home = getRoleHome(currentUserProfile.role);
+        const hashRoute = window.location.hash.slice(2);
+        if (!hashRoute || hashRoute === 'dashboard') {
+            navigateToRoute(home, true);
+            return;
+        }
+    }
 }
 
 // Mobile Menu Setup
@@ -406,9 +509,11 @@ function navigateToRoute(route, pushHistory = true) {
         window.location.hash = '#/' + route;
     }
     
-    // Update active nav item
+    // Update active nav item (finance/* → finance)
+    const navRoute = route.split('?')[0];
+    const navPage = navRoute.startsWith('finance') ? 'finance' : navRoute;
     document.querySelectorAll('.nav-item').forEach(item => {
-        if (item.dataset.page === route) {
+        if (item.dataset.page === navPage) {
             item.classList.add('active');
         } else {
             item.classList.remove('active');
@@ -464,6 +569,8 @@ function setupEventHandlers() {
 
 async function loadPage(page) {
     const contentArea = document.getElementById('contentArea');
+    const routePath = String(page).split('?')[0];
+    const navPage = routePath.startsWith('finance') ? 'finance' : routePath;
     
     // Update page title
     const titles = {
@@ -471,18 +578,35 @@ async function loadPage(page) {
         products: 'Products',
         orders: 'Orders',
         requests: 'Custom Requests',
+        messages: 'Website Messages',
         printqueue: 'Print Queue',
         telemetry: 'Live Telemetry',
         deliveries: 'Delivery Schedule',
         analytics: 'Analytics & Evaluations',
         reports: 'Reports',
-        users: 'User Management'
+        finance: 'Finance',
+        users: 'User Management',
+        security: 'Security',
+        'my-sales': 'My Sales',
+        'sales-team': 'Sales Team',
+        'sales-tasks': 'Sales Tasks',
+        'commission-rules': 'Commission Rules',
+        'sales-reps': 'Sales Reps'
     };
     
-    document.getElementById('pageTitle').textContent = titles[page] || 'Dashboard';
+    document.getElementById('pageTitle').textContent = titles[navPage] || titles[page] || 'Dashboard';
+
+    if (typeof unsubscribeSalesRealtime === 'function' &&
+        !['my-sales', 'sales-team', 'sales-tasks'].includes(navPage)) {
+        unsubscribeSalesRealtime();
+    }
+
+    if (typeof guardPageAccess === 'function' && !guardPageAccess(navPage)) {
+        return;
+    }
     
     // Load page content
-    switch (page) {
+    switch (navPage) {
         case 'dashboard':
             await loadDashboard();
             break;
@@ -494,6 +618,14 @@ async function loadPage(page) {
             break;
         case 'requests':
             await loadRequests();
+            break;
+        case 'messages':
+            if (typeof window.loadMessagesPage === 'function') {
+                await window.loadMessagesPage();
+            } else {
+                contentArea.innerHTML =
+                    '<div class="empty-state"><h3>Messages module failed to load</h3></div>';
+            }
             break;
         case 'printqueue':
             await loadPrintQueue();
@@ -510,16 +642,63 @@ async function loadPage(page) {
         case 'reports':
             await loadReports();
             break;
-        case 'users':
-            if (currentUserProfile.role === 'owner') {
-                await loadUsers();
+        case 'finance':
+            try {
+                if (typeof loadFinancePage === 'function') {
+                    await loadFinancePage(page);
+                } else {
+                    contentArea.innerHTML =
+                        '<div class="empty-state"><h3>Finance module failed to load</h3></div>';
+                }
+            } catch (finErr) {
+                console.warn('Finance page unavailable', finErr);
+                contentArea.innerHTML = `
+                    <div class="empty-state">
+                      <h3>Finance not set up yet</h3>
+                      <p>The ledger schema has not been applied. Other admin pages still work as usual.</p>
+                    </div>`;
             }
+            break;
+        case 'users':
+            if (['owner', 'admin', 'ceo', 'cos'].includes(currentUserProfile.role)) {
+                if (typeof window.loadUsers === 'function') {
+                    await window.loadUsers();
+                } else {
+                    document.getElementById('contentArea').innerHTML =
+                        '<div class="empty-state"><h3>Staff module failed to load</h3></div>';
+                }
+            }
+            break;
+        case 'security':
+            if (typeof loadSecurityPasskeysPage === 'function') {
+                await loadSecurityPasskeysPage();
+            }
+            break;
+        case 'my-sales':
+            await loadMySalesPage();
+            break;
+        case 'sales-team':
+            await loadSalesTeamPage();
+            break;
+        case 'sales-tasks':
+            await loadSalesTasksPage();
+            break;
+        case 'commission-rules':
+            await loadCommissionRulesPage();
+            break;
+        case 'sales-reps':
+            await loadSalesRepsPage();
             break;
     }
 }
 
-// Dashboard
+// Dashboard — role-tailored home screens (RLS still scopes the data)
 async function loadDashboard() {
+    if (typeof loadRoleDashboard === 'function') {
+        await loadRoleDashboard();
+        return;
+    }
+
     const content = document.getElementById('contentArea');
     
     content.innerHTML = `
@@ -574,7 +753,7 @@ async function loadDashboard() {
         <div class="table-container">
             <div class="table-header">
                 <h3>Recent Orders</h3>
-                <button class="action-btn action-btn-primary" onclick="loadPage('orders')">View All</button>
+                <button class="action-btn action-btn-primary" onclick="navigateToRoute('orders')">View All</button>
             </div>
             <div id="recentOrdersTable"></div>
         </div>
@@ -582,13 +761,12 @@ async function loadDashboard() {
         <div class="table-container">
             <div class="table-header">
                 <h3>Recent Custom Requests</h3>
-                <button class="action-btn action-btn-primary" onclick="loadPage('requests')">View All</button>
+                <button class="action-btn action-btn-primary" onclick="navigateToRoute('requests')">View All</button>
             </div>
             <div id="recentRequestsTable"></div>
         </div>
     `;
     
-    // Load dashboard data
     await loadDashboardStats();
 }
 
@@ -725,21 +903,28 @@ function renderRecentRequests(requests) {
 async function loadProducts() {
     const content = document.getElementById('contentArea');
     
-    if (!['owner', 'admin'].includes(currentUserProfile.role)) {
+    const canViewProducts = ['owner', 'admin', 'ceo', 'cfo', 'coo', 'sales_rep', 'chief_of_sales'].includes(currentUserProfile.role);
+    if (!canViewProducts) {
         content.innerHTML = '<div class="empty-state"><h3>Access Denied</h3><p>You do not have permission to view this page.</p></div>';
         return;
     }
+    const canManageProducts = ['owner', 'admin', 'ceo', 'coo'].includes(currentUserProfile.role);
     
     content.innerHTML = `
-        <div class="search-filter-bar">
+            <div class="search-filter-bar">
             <div class="search-box">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="11" cy="11" r="8"></circle>
                     <path d="m21 21-4.35-4.35"></path>
                 </svg>
-                <input type="text" placeholder="Search products..." id="productSearch">
+                <input type="text" placeholder="Search products, filaments, material…" id="productSearch">
             </div>
-            <button class="btn btn-primary" id="addProductBtn">Add Product</button>
+            <select id="productKindFilter" class="filter-select" style="max-width: 160px;" title="Filter by product type">
+                <option value="">All types</option>
+                <option value="auto_part">Auto Parts</option>
+                <option value="filament">Filaments</option>
+            </select>
+            ${canManageProducts ? '<button class="btn btn-primary" id="addProductBtn">Add Product</button>' : ''}
         </div>
         
         <div class="table-container">
@@ -769,12 +954,17 @@ async function loadProducts() {
         });
     }
     
-    // Attach search functionality
+    // Attach search + type filter
     const searchInput = document.getElementById('productSearch');
+    const kindFilter = document.getElementById('productKindFilter');
+    const runProductFilter = () => {
+        filterProducts(searchInput ? searchInput.value : '', kindFilter ? kindFilter.value : '');
+    };
     if (searchInput) {
-        searchInput.addEventListener('input', (e) => {
-            filterProducts(e.target.value);
-        });
+        searchInput.addEventListener('input', runProductFilter);
+    }
+    if (kindFilter) {
+        kindFilter.addEventListener('change', runProductFilter);
     }
 }
 
@@ -795,20 +985,24 @@ async function refreshProductsTable() {
     }
 }
 
-function filterProducts(searchTerm) {
-    if (!searchTerm || searchTerm.trim() === '') {
-        renderProductsTable(allProducts);
-        return;
-    }
+function filterProducts(searchTerm, kindFilter) {
+    const term = (searchTerm || '').toLowerCase().trim();
+    const kind = kindFilter || '';
     
-    const term = searchTerm.toLowerCase().trim();
     const filtered = allProducts.filter(product => {
+        if (kind && (product.product_kind || 'auto_part') !== kind) {
+            return false;
+        }
+        if (!term) return true;
         return (
             product.name?.toLowerCase().includes(term) ||
             product.category?.toLowerCase().includes(term) ||
             product.location?.toLowerCase().includes(term) ||
             product.sku?.toLowerCase().includes(term) ||
-            product.manufacturer?.toLowerCase().includes(term)
+            product.manufacturer?.toLowerCase().includes(term) ||
+            product.product_kind?.toLowerCase().includes(term) ||
+            product.filament_material?.toLowerCase().includes(term) ||
+            product.filament_colour?.toLowerCase().includes(term)
         );
     });
     
@@ -844,7 +1038,7 @@ function renderProductsTable(products) {
                         <div class="product-card-content">
                             <h4>${product.name}</h4>
                             <div class="product-card-meta">
-                                <span class="product-card-category">${product.category}</span>
+                                <span class="product-card-category">${product.product_kind === 'filament' ? 'Filament · ' : ''}${product.category}${product.product_kind === 'filament' && product.filament_material ? ' · ' + product.filament_material : ''}</span>
                                 <span class="product-card-location">📍 ${product.location}</span>
                             </div>
                             <div class="product-card-price">KES ${formatCurrency(product.price_kes)}</div>
@@ -899,8 +1093,8 @@ function renderProductsTable(products) {
                                     '<div style="width: 60px; height: 60px; background: var(--surface-color); border-radius: 4px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); font-size: 24px;">📦</div>'
                                 }
                             </td>
-                            <td><strong>${product.name}</strong></td>
-                            <td>${product.category}</td>
+                            <td><strong>${product.name}</strong>${product.product_kind === 'filament' ? ' <span class="status-badge completed" style="font-size: 10px;">Filament</span>' : ''}</td>
+                            <td>${product.product_kind === 'filament' && product.filament_material ? `${product.filament_material} · ${product.category}` : product.category}</td>
                             <td>KES ${formatCurrency(product.price_kes)}</td>
                             <td>
                                 ${product.stock_quantity}
@@ -941,7 +1135,7 @@ function getProductImageUrl(imagePath) {
 async function loadOrders() {
     const content = document.getElementById('contentArea');
     
-    if (!['owner', 'admin'].includes(currentUserProfile.role)) {
+    if (!['owner', 'admin', 'ceo', 'cfo', 'coo', 'cos', 'chief_of_sales', 'sales_rep'].includes(currentUserProfile.role)) {
         content.innerHTML = '<div class="empty-state"><h3>Access Denied</h3></div>';
         return;
     }
@@ -1041,7 +1235,7 @@ function renderOrdersTable(orders) {
 async function loadRequests() {
     const content = document.getElementById('contentArea');
     
-    if (!['owner', 'admin'].includes(currentUserProfile.role)) {
+    if (!['owner', 'admin', 'ceo', 'coo'].includes(currentUserProfile.role)) {
         content.innerHTML = '<div class="empty-state"><h3>Access Denied</h3></div>';
         return;
     }
@@ -1143,7 +1337,7 @@ function renderRequestsTable(requests) {
 async function loadPrintQueue() {
     const content = document.getElementById('contentArea');
     
-    if (!['owner', 'admin', 'print_operator'].includes(currentUserProfile.role)) {
+    if (!['owner', 'admin', 'ceo', 'coo', 'print_operator'].includes(currentUserProfile.role)) {
         content.innerHTML = '<div class="empty-state"><h3>Access Denied</h3></div>';
         return;
     }
@@ -1237,7 +1431,7 @@ function renderPrintJobs(jobs) {
             </div>
             
             <div class="print-job-actions">
-                ${job.status === 'pending_approval' && ['owner', 'admin'].includes(currentUserProfile.role) ? `
+                ${job.status === 'pending_approval' && ['owner', 'admin', 'ceo', 'coo'].includes(currentUserProfile.role) ? `
                     <button class="action-btn action-btn-primary" onclick="approvePrintJob('${job.id}')">Approve</button>
                 ` : ''}
                 ${job.status === 'queued' && !job.bed_clear_confirmed ? `
@@ -1532,91 +1726,21 @@ function renderReportsTable(reports) {
     container.innerHTML = html;
 }
 
-// User Management Page (Owner only)
-async function loadUsers() {
-    const content = document.getElementById('contentArea');
-    
-    content.innerHTML = `
-        <div class="table-container">
-            <div class="table-header">
-                <h3>User Management</h3>
-                <button class="btn btn-primary" onclick="openAddUserModal()">Add User</button>
-            </div>
-            <div id="usersTable">
-                <div style="padding: 40px; text-align: center;">
-                    <div class="loading-spinner"></div>
-                </div>
-            </div>
-        </div>
-    `;
-    
-    await refreshUsersTable();
-}
-
-async function refreshUsersTable() {
-    try {
-        const { data: users, error } = await supabaseClient
-            .from('user_profiles')
-            .select('*')
-            .order('created_at', { ascending: false });
-        
-        if (error) throw error;
-        
-        renderUsersTable(users);
-    } catch (error) {
-        console.error('Load users error:', error);
-    }
-}
-
-function renderUsersTable(users) {
-    const container = document.getElementById('usersTable');
-    
-    if (!users || users.length === 0) {
-        container.innerHTML = '<div class="empty-state"><h3>No Users</h3></div>';
-        return;
-    }
-    
-    const html = `
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Location</th>
-                    <th>Created</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                ${users.map(user => `
-                    <tr>
-                        <td><strong>${user.full_name || 'N/A'}</strong></td>
-                        <td>${user.email}</td>
-                        <td><span class="status-badge">${user.role}</span></td>
-                        <td>${user.location || '-'}</td>
-                        <td>${formatDate(user.created_at)}</td>
-                        <td>
-                            ${user.id !== currentUser.id ? `<button class="action-btn action-btn-secondary" onclick="editUser('${user.id}')">Edit Role</button>` : '<em>Current User</em>'}
-                        </td>
-                    </tr>
-                `).join('')}
-            </tbody>
-        </table>
-    `;
-    
-    container.innerHTML = html;
-}
+// User Management — implemented in staff.js (Add Staff, reset, disable, password gate)
 
 // Helper Functions
 function formatCurrency(amount) {
     return parseFloat(amount || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function formatDate(dateString) {
-    const date = new Date(dateString);
+/** Null-safe; accepts Date, ISO string, or timestamp. (deliveries.js must not overwrite this.) */
+function formatDate(value) {
+    if (value == null || value === '') return '—';
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return '—';
     return date.toLocaleDateString('en-KE', { year: 'numeric', month: 'short', day: 'numeric' });
 }
+window.formatDate = formatDate;
 
 function showError(message) {
     // Simple error display - could be improved with toast notifications
@@ -1656,12 +1780,62 @@ function openAddProductModal() {
                         
                         <div class="form-row">
                             <div class="form-group">
-                                <label>Category *</label>
-                                <input type="text" id="productCategory" placeholder="e.g., Brake Pads, Filters" required>
+                                <label>Product Type *</label>
+                                <select id="productKind" required onchange="toggleFilamentSection()">
+                                    <option value="auto_part" selected>Auto Part</option>
+                                    <option value="filament">3D Filament</option>
+                                </select>
                             </div>
                             <div class="form-group">
                                 <label>Location *</label>
                                 <input type="text" id="productLocation" placeholder="e.g., Embu, Garissa" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Category *</label>
+                                <input type="text" id="productCategory" placeholder="e.g., Brake Pads, Filters" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Brand / Manufacturer</label>
+                                <input type="text" id="productManufacturer" placeholder="e.g., Bosch, eSUN, Polymaker">
+                            </div>
+                        </div>
+                        
+                        <div id="filamentSection" style="display: none; border-left: 3px solid var(--primary-color); padding-left: 16px; margin: 8px 0 16px;">
+                            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Filament specs (required for filament products)</p>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Material *</label>
+                                    <select id="filamentMaterial">
+                                        <option value="">Select material</option>
+                                        <option value="PLA">PLA</option>
+                                        <option value="PETG">PETG</option>
+                                        <option value="ABS">ABS</option>
+                                        <option value="TPU">TPU</option>
+                                        <option value="ASA">ASA</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Diameter (mm) *</label>
+                                    <select id="filamentDiameter">
+                                        <option value="">Select diameter</option>
+                                        <option value="1.75">1.75 mm</option>
+                                        <option value="2.85">2.85 mm</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Colour *</label>
+                                    <input type="text" id="filamentColour" placeholder="e.g., Black, White, Red">
+                                </div>
+                                <div class="form-group">
+                                    <label>Spool weight (g) *</label>
+                                    <input type="number" id="filamentSpoolWeight" min="1" step="1" placeholder="e.g., 1000 for 1 kg">
+                                </div>
                             </div>
                         </div>
                         
@@ -1684,7 +1858,7 @@ function openAddProductModal() {
                         <div class="form-row">
                             <div class="form-group">
                                 <label>SKU</label>
-                                <input type="text" id="productSKU" placeholder="e.g., BP-001">
+                                <input type="text" id="productSKU" placeholder="e.g., BP-001 or FIL-PLA-175-BLK">
                             </div>
                             <div class="form-group">
                                 <label>Low Stock Threshold</label>
@@ -1699,15 +1873,12 @@ function openAddProductModal() {
                             <div id="imagePreview" style="margin-top: 8px;"></div>
                         </div>
                         
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>Manufacturer</label>
-                                <input type="text" id="productManufacturer" placeholder="e.g., Bosch, Denso">
-                            </div>
+                        <div class="form-row" id="partNumberRow">
                             <div class="form-group">
                                 <label>Part Number</label>
                                 <input type="text" id="productPartNumber">
                             </div>
+                            <div class="form-group"></div>
                         </div>
                         
                         <div class="form-group">
@@ -1828,12 +1999,59 @@ async function editProduct(id) {
                             
                             <div class="form-row">
                                 <div class="form-group">
-                                    <label>Category *</label>
-                                    <input type="text" id="productCategory" value="${escapeHtml(product.category)}" required>
+                                    <label>Product Type *</label>
+                                    <select id="productKind" required onchange="toggleFilamentSection()">
+                                        <option value="auto_part" ${(product.product_kind || 'auto_part') === 'auto_part' ? 'selected' : ''}>Auto Part</option>
+                                        <option value="filament" ${product.product_kind === 'filament' ? 'selected' : ''}>3D Filament</option>
+                                    </select>
                                 </div>
                                 <div class="form-group">
                                     <label>Location *</label>
                                     <input type="text" id="productLocation" value="${escapeHtml(product.location)}" required>
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Category *</label>
+                                    <input type="text" id="productCategory" value="${escapeHtml(product.category)}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Brand / Manufacturer</label>
+                                    <input type="text" id="productManufacturer" value="${escapeHtml(product.manufacturer || '')}" placeholder="e.g., Bosch, eSUN, Polymaker">
+                                </div>
+                            </div>
+                            
+                            <div id="filamentSection" style="display: ${product.product_kind === 'filament' ? 'block' : 'none'}; border-left: 3px solid var(--primary-color); padding-left: 16px; margin: 8px 0 16px;">
+                                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Filament specs (required for filament products)</p>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Material *</label>
+                                        <select id="filamentMaterial">
+                                            <option value="">Select material</option>
+                                            ${['PLA','PETG','ABS','TPU','ASA','Other'].map(m =>
+                                                `<option value="${m}" ${product.filament_material === m ? 'selected' : ''}>${m}</option>`
+                                            ).join('')}
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Diameter (mm) *</label>
+                                        <select id="filamentDiameter">
+                                            <option value="">Select diameter</option>
+                                            <option value="1.75" ${String(product.filament_diameter_mm) === '1.75' ? 'selected' : ''}>1.75 mm</option>
+                                            <option value="2.85" ${String(product.filament_diameter_mm) === '2.85' ? 'selected' : ''}>2.85 mm</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Colour *</label>
+                                        <input type="text" id="filamentColour" value="${escapeHtml(product.filament_colour || '')}" placeholder="e.g., Black, White, Red">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Spool weight (g) *</label>
+                                        <input type="number" id="filamentSpoolWeight" min="1" step="1" value="${product.filament_spool_weight_g || ''}" placeholder="e.g., 1000 for 1 kg">
+                                    </div>
                                 </div>
                             </div>
                             
@@ -1879,15 +2097,12 @@ async function editProduct(id) {
                                 <div id="imagePreview" style="margin-top: 8px;"></div>
                             </div>
                             
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label>Manufacturer</label>
-                                    <input type="text" id="productManufacturer" value="${escapeHtml(product.manufacturer || '')}">
-                                </div>
+                            <div class="form-row" id="partNumberRow">
                                 <div class="form-group">
                                     <label>Part Number</label>
                                     <input type="text" id="productPartNumber" value="${escapeHtml(product.part_number || '')}">
                                 </div>
+                                <div class="form-group"></div>
                             </div>
                             
                             <div class="form-group">
@@ -2109,6 +2324,7 @@ async function saveProduct(event) {
     
     try {
         const has3DModel = document.getElementById('productHas3DModel').checked;
+        const productKind = document.getElementById('productKind')?.value || 'auto_part';
         
         // Validate 3D model if enabled
         if (has3DModel && !currentEditingProductId && !selected3DModelFile) {
@@ -2118,9 +2334,37 @@ async function saveProduct(event) {
             return;
         }
         
+        let filamentMaterial = null;
+        let filamentDiameter = null;
+        let filamentColour = null;
+        let filamentSpoolWeight = null;
+        
+        if (productKind === 'filament') {
+            filamentMaterial = document.getElementById('filamentMaterial')?.value || '';
+            filamentDiameter = document.getElementById('filamentDiameter')?.value || '';
+            filamentColour = document.getElementById('filamentColour')?.value.trim() || '';
+            filamentSpoolWeight = document.getElementById('filamentSpoolWeight')?.value || '';
+            
+            if (!filamentMaterial || !filamentDiameter || !filamentColour || !filamentSpoolWeight) {
+                showError('Filament products require material, diameter, colour, and spool weight');
+                saveBtn.disabled = false;
+                saveBtnText.textContent = originalText;
+                return;
+            }
+            
+            filamentDiameter = parseFloat(filamentDiameter);
+            filamentSpoolWeight = parseInt(filamentSpoolWeight, 10);
+            
+            // Default category for filaments if left blank/generic
+            const catEl = document.getElementById('productCategory');
+            if (catEl && !catEl.value.trim()) {
+                catEl.value = 'Filament';
+            }
+        }
+        
         const productData = {
             name: document.getElementById('productName').value.trim(),
-            category: document.getElementById('productCategory').value.trim(),
+            category: document.getElementById('productCategory').value.trim() || (productKind === 'filament' ? 'Filament' : ''),
             location: document.getElementById('productLocation').value.trim(),
             price_kes: parseFloat(document.getElementById('productPrice').value),
             stock_quantity: parseInt(document.getElementById('productStock').value),
@@ -2132,6 +2376,11 @@ async function saveProduct(event) {
             is_active: document.getElementById('productActive').checked,
             featured: document.getElementById('productFeatured').checked,
             has_3d_model: has3DModel,
+            product_kind: productKind,
+            filament_material: productKind === 'filament' ? filamentMaterial : null,
+            filament_diameter_mm: productKind === 'filament' ? filamentDiameter : null,
+            filament_colour: productKind === 'filament' ? filamentColour : null,
+            filament_spool_weight_g: productKind === 'filament' ? filamentSpoolWeight : null,
             created_by: currentUser.id
         };
         
@@ -2308,6 +2557,28 @@ function toggle3DModelSection() {
     }
 }
 
+function toggleFilamentSection() {
+    const kind = document.getElementById('productKind')?.value || 'auto_part';
+    const section = document.getElementById('filamentSection');
+    const categoryInput = document.getElementById('productCategory');
+    const partNumberRow = document.getElementById('partNumberRow');
+    
+    if (section) {
+        section.style.display = kind === 'filament' ? 'block' : 'none';
+    }
+    
+    if (kind === 'filament' && categoryInput && !categoryInput.value.trim()) {
+        categoryInput.value = 'Filament';
+        categoryInput.placeholder = 'Filament';
+    } else if (kind === 'auto_part' && categoryInput) {
+        categoryInput.placeholder = 'e.g., Brake Pads, Filters';
+    }
+    
+    if (partNumberRow) {
+        partNumberRow.style.display = kind === 'filament' ? 'none' : 'flex';
+    }
+}
+
 function closeModalOnOutsideClick(event) {
     if (event.target.classList.contains('modal-overlay')) {
         closeProductModal();
@@ -2467,8 +2738,149 @@ function viewReport(id) {
     showError('Report details view coming soon.');
 }
 
-function openAddUserModal() {
-    showError('User creation must be done through Supabase Auth. Use the Dashboard to invite users, then assign roles here.');
+function openSignInUserModal() {
+    closeSignInUserModal();
+    
+    const modalHTML = `
+        <div id="signInUserModal" class="modal-overlay" onclick="closeSignInUserModalOnOutsideClick(event)">
+            <div class="modal-content" style="max-width: 440px;" role="dialog" aria-modal="true" aria-labelledby="signInUserTitle">
+                <div class="modal-header">
+                    <h2 id="signInUserTitle">Switch account</h2>
+                    <button type="button" onclick="closeSignInUserModal()" class="modal-close" aria-label="Close">&times;</button>
+                </div>
+                <form id="signInUserForm" method="post" action="#" autocomplete="on" onsubmit="submitSignInUser(event)">
+                    <div class="modal-body">
+                        <p style="color: var(--text-muted); font-size: 14px; margin: 0 0 16px;">
+                            Switch to another company account already created in Supabase Auth.
+                            This replaces the current session. Password or passkey (Face ID / Touch ID).
+                        </p>
+                        <div class="form-group">
+                            <label for="signInUserEmail">Company Email *</label>
+                            <input
+                                type="email"
+                                id="signInUserEmail"
+                                name="username"
+                                inputmode="email"
+                                autocapitalize="none"
+                                autocorrect="off"
+                                spellcheck="false"
+                                autocomplete="username webauthn"
+                                required
+                                placeholder="user@knightwatts.com"
+                            >
+                        </div>
+                        <div class="form-group">
+                            <label for="signInUserPassword">Password</label>
+                            <input
+                                type="password"
+                                id="signInUserPassword"
+                                name="password"
+                                autocomplete="current-password"
+                                placeholder="••••••••"
+                            >
+                        </div>
+                        <div id="signInUserError" class="error-message" style="display: none;"></div>
+                    </div>
+                    <div class="modal-footer" style="flex-wrap: wrap; gap: 8px;">
+                        <button type="button" class="btn btn-secondary" onclick="closeSignInUserModal()">Cancel</button>
+                        <button type="button" class="btn btn-outline" id="signInUserPasskeyBtn">Sign in with passkey</button>
+                        <button type="submit" class="btn btn-primary" id="signInUserSubmitBtn">Sign In</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+    
+    const emailInput = document.getElementById('signInUserEmail');
+    if (emailInput) emailInput.focus();
+
+    if (typeof wirePasskeyLoginUI === 'function' && supabaseClient) {
+        wirePasskeyLoginUI({
+            supabase: supabaseClient,
+            passkeyButtonId: 'signInUserPasskeyBtn',
+            errorDivId: 'signInUserError',
+            onSignedIn: async (data) => {
+                closeSignInUserModal();
+                if (typeof showSuccess === 'function') {
+                    showSuccess(`Signed in with passkey as ${data?.user?.email || 'user'}.`);
+                }
+                if (data?.user && !currentUser) {
+                    await loadUserProfile(data.user);
+                }
+            }
+        });
+    }
+}
+
+function closeSignInUserModal() {
+    const modal = document.getElementById('signInUserModal');
+    if (modal) modal.remove();
+}
+
+function closeSignInUserModalOnOutsideClick(event) {
+    if (event.target.classList.contains('modal-overlay') && event.target.id === 'signInUserModal') {
+        closeSignInUserModal();
+    }
+}
+
+async function submitSignInUser(event) {
+    event.preventDefault();
+    
+    const email = document.getElementById('signInUserEmail')?.value?.trim();
+    const password = document.getElementById('signInUserPassword')?.value;
+    const errorDiv = document.getElementById('signInUserError');
+    const submitBtn = document.getElementById('signInUserSubmitBtn');
+    
+    if (errorDiv) {
+        errorDiv.style.display = 'none';
+        errorDiv.textContent = '';
+    }
+    
+    if (!email || !password) {
+        if (errorDiv) {
+            errorDiv.textContent = 'Email and password are required for password sign-in. Or use Sign in with passkey.';
+            errorDiv.style.display = 'block';
+        }
+        return;
+    }
+    
+    const originalText = submitBtn ? submitBtn.textContent : 'Sign In';
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing in...';
+    }
+    
+    try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email,
+            password
+        });
+        
+        if (error) throw error;
+        
+        closeSignInUserModal();
+        showSuccess(`Signed in as ${email}. Use Sign Out in the sidebar to switch accounts.`);
+        
+        // Profile + panel refresh via onAuthStateChange (SIGNED_IN)
+        if (data?.user && !currentUser) {
+            await loadUserProfile(data.user);
+        }
+    } catch (error) {
+        console.error('Sign in user error:', error);
+        const message = (error.message || '').toLowerCase().includes('invalid login credentials')
+            ? 'Wrong email or password. Check the credentials created in the Supabase Auth dashboard.'
+            : (error.message || 'Sign in failed. Please try again.');
+        if (errorDiv) {
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+        }
+    }
 }
 
 function editUser(id) {
@@ -2477,6 +2889,7 @@ function editUser(id) {
 
 // Make functions globally available
 window.loadPage = loadPage;
+window.navigateToRoute = navigateToRoute;
 window.openAddProductModal = openAddProductModal;
 window.editProduct = editProduct;
 window.viewOrder = viewOrder;
@@ -2487,7 +2900,10 @@ window.markJobComplete = markJobComplete;
 window.markJobFailed = markJobFailed;
 window.generateDailyReport = generateDailyReport;
 window.viewReport = viewReport;
-window.openAddUserModal = openAddUserModal;
+window.openSignInUserModal = openSignInUserModal;
+window.closeSignInUserModal = closeSignInUserModal;
+window.closeSignInUserModalOnOutsideClick = closeSignInUserModalOnOutsideClick;
+window.submitSignInUser = submitSignInUser;
 window.editUser = editUser;
 window.handleImageSelect = handleImageSelect;
 window.handle3DModelSelect = handle3DModelSelect;
@@ -2497,3 +2913,4 @@ window.closeProductModal = closeProductModal;
 window.closeModalOnOutsideClick = closeModalOnOutsideClick;
 window.confirmDeleteProduct = confirmDeleteProduct;
 window.toggle3DModelSection = toggle3DModelSection;
+window.toggleFilamentSection = toggleFilamentSection;
