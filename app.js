@@ -671,7 +671,10 @@ function init3DTiltEffect(productId) {
     }, { passive: true });
 }
 
-// 3D Preview Rendering
+// Store for auto-rotation animation frames
+const productAnimations = new Map();
+
+// 3D Preview Rendering with Auto-Rotation
 function renderProductPreview(productId) {
     const canvas = document.getElementById(`preview-${productId}`);
     if (!canvas) {
@@ -716,16 +719,61 @@ function renderProductPreview(productId) {
         
         camera.position.z = 3;
         
-        // Simple rotation animation
+        // Auto-rotation with Intersection Observer (lazy animation)
         let rotation = 0;
+        let isVisible = false;
+        let animationId = null;
+        
+        // Check if user prefers reduced motion
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        
         function animate() {
-            rotation += 0.01;
+            if (!isVisible || prefersReducedMotion) {
+                // Render once without animation for reduced motion
+                if (prefersReducedMotion && mesh.rotation.y === 0) {
+                    mesh.rotation.y = 0.3;
+                    mesh.rotation.x = 0.1;
+                    renderer.render(scene, camera);
+                }
+                return;
+            }
+            
+            rotation += 0.008; // Slow, continuous rotation
             mesh.rotation.y = rotation;
-            mesh.rotation.x = Math.sin(rotation * 0.5) * 0.2;
+            mesh.rotation.x = Math.sin(rotation * 0.5) * 0.15;
             renderer.render(scene, camera);
-            requestAnimationFrame(animate);
+            animationId = requestAnimationFrame(animate);
         }
-        animate();
+        
+        // Use Intersection Observer for lazy animation (only animate visible products)
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    isVisible = true;
+                    if (!prefersReducedMotion && !animationId) {
+                        animate();
+                    }
+                } else {
+                    isVisible = false;
+                    if (animationId) {
+                        cancelAnimationFrame(animationId);
+                        animationId = null;
+                    }
+                }
+            });
+        }, { threshold: 0.1 });
+        
+        observer.observe(canvas);
+        
+        // Store animation data for cleanup
+        productAnimations.set(productId, {
+            observer,
+            animationId,
+            cleanup: () => {
+                if (animationId) cancelAnimationFrame(animationId);
+                observer.disconnect();
+            }
+        });
     } catch (error) {
         console.error(`Error rendering 3D preview for product ${productId}:`, error);
     }
