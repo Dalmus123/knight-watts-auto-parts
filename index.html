@@ -40,33 +40,21 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="ai-chat-widget.css">
-    <link rel="stylesheet" href="terminal-effects.css">
+    <link rel="stylesheet" href="modern-shop.css">
     <link rel="stylesheet" href="homepage-compact.css">
+    <!-- Retro display font for headings -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <!-- Terminal Boot Sequence -->
-    <div id="terminalBoot">
-        <div class="terminal-scanline"></div>
-        <div class="terminal-glitch"></div>
-        <div class="terminal-content">
-            <div class="terminal-logo">
-                <svg width="60" height="60" viewBox="0 0 40 40" fill="none">
-                    <path d="M20 5L35 15V25L20 35L5 25V15L20 5Z" stroke="#ADB5BD" stroke-width="2" fill="none"/>
-                    <circle cx="20" cy="20" r="6" fill="#ADB5BD"/>
-                    <path d="M15 20L18 23L25 16" stroke="#212529" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </div>
-            <div class="terminal-lines">
-                <div class="terminal-line">&gt; INITIALIZING SECURE CONNECTION...</div>
-                <div class="terminal-line">&gt; KNIGHT WATTS AUTO PARTS SYSTEM</div>
-                <div class="terminal-line">&gt; LOCATION: EMBU | GARISSA</div>
-                <div class="terminal-line">&gt; AUTHENTICATING USER SESSION...</div>
-                <div class="terminal-line">&gt; LOADING INVENTORY DATABASE...</div>
-                <div class="terminal-line">&gt; ACCESS GRANTED<span class="terminal-cursor"></span></div>
-            </div>
-        </div>
-        <div class="terminal-skip">
-            <button>SKIP &gt;&gt;</button>
+    <!-- Modern Boot Intro (<1s) -->
+    <div id="modernBoot">
+        <svg class="boot-logo" viewBox="0 0 100 100" fill="none">
+            <path d="M50 10L85 30V70L50 90L15 70V30L50 10Z" stroke="#3b82f6" stroke-width="3" fill="none"/>
+            <circle cx="50" cy="50" r="15" fill="#1d4ed8"/>
+            <path d="M40 50L45 55L60 40" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="boot-progress">
+            <div class="boot-progress-bar"></div>
         </div>
     </div>
 
@@ -452,7 +440,7 @@
     <script src="app.js"></script>
     <script src="grokbot.js"></script>
     <script src="ai-chat-widget.js"></script>
-    <script src="terminal-effects.js"></script>
+    <script src="modern-shop.js"></script>
     
     <!-- Account State Management -->
     <script>
