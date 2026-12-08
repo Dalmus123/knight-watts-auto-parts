@@ -176,7 +176,7 @@ function setupPasskeyLogin() {
 
 // Service Worker Update Handling — force new versions (stale admin.js omitted ceo/cfo/coo/cos)
 // MUST stay in sync with CACHE_NAME in ../service-worker.js — a mismatch caused infinite ?sw= reloads.
-const EXPECTED_SW_CACHE = 'knight-watts-v1.5.7-modern';
+const EXPECTED_SW_CACHE = 'knight-watts-v1.5.8-modern';
 const SW_RELOAD_STORAGE_PREFIX = 'kw-admin-sw-reloaded:';
 let swForceReloading = false;
 
