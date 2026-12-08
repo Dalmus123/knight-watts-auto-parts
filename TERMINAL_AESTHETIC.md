@@ -14,10 +14,10 @@ CIA/FBI-style computer terminal aesthetic for Knight Watts Auto Parts shop and a
 
 **Visual elements:**
 - Black background (`#0a0a0a`)
-- Bright green terminal text (`#00ff41`)
+- Royal blue terminal text (`#3B82F6` - company blue)
 - Scanlines (subtle repeating horizontal lines)
 - Brief glitch effect at start
-- Knight Watts logo in terminal green
+- Knight Watts logo in original grey (`#ADB5BD`)
 - Typing animation for status lines
 - Blinking cursor
 - Text shadow/glow effects
@@ -66,8 +66,8 @@ CIA/FBI-style computer terminal aesthetic for Knight Watts Auto Parts shop and a
 ### 4. Terminal-Styled Loading States
 
 **Changes:**
-- Loading spinners: green border instead of default colors
-- Loading text: Courier New font with terminal green color
+- Loading spinners: royal blue border instead of default colors
+- Loading text: Courier New font with terminal blue color
 - Text shadow/glow on loading messages
 
 **Where applied:**
@@ -81,7 +81,7 @@ CIA/FBI-style computer terminal aesthetic for Knight Watts Auto Parts shop and a
 - Admin page title changes
 
 **Effect:**
-- Brief blurred/scrambled overlay text in terminal green
+- Brief blurred/scrambled overlay text in terminal blue
 - Fades out over 600ms
 - "Decrypting secure message" aesthetic
 - Once per heading (tracked with `data-decoded`)
@@ -94,8 +94,8 @@ CIA/FBI-style computer terminal aesthetic for Knight Watts Auto Parts shop and a
 - Focus states (accessibility)
 
 **Effect:**
-- Subtle terminal green glow on hover (`text-shadow`)
-- Green outline on focus (`outline: 2px solid rgba(0, 255, 65, 0.5)`)
+- Subtle terminal blue glow on hover (`text-shadow`)
+- Blue outline on focus (`outline: 2px solid rgba(59, 130, 246, 0.5)`)
 
 ## Performance & Accessibility
 
@@ -185,8 +185,9 @@ See `test-artifacts/` directory:
 
 ## Brand Consistency
 
-- ✅ Knight Watts logo preserved (recolored to terminal green in boot)
-- ✅ Existing brand colors used in main site
+- ✅ Knight Watts hexagon logo preserved (original grey #ADB5BD)
+- ✅ Terminal accent uses company royal blue (#3B82F6)
+- ✅ Existing brand colors remain in main site
 - ✅ Product photos and prices remain readable
 - ✅ Terminal aesthetic is an overlay/accent, not a replacement
 - ✅ Professional and tasteful implementation
