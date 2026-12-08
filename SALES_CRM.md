@@ -24,7 +24,7 @@ Enums are committed in a separate migration because Postgres requires new `user_
 | `chief_of_sales` | All reps’ performance, approve/pay commissions, assign tasks & orders |
 | `sales_rep` | Own dashboard, own commissions, update own task status |
 
-See **PASSKEYS_AND_ROLES.md** for the full C-suite matrix, passkey setup, and migrations `20261125190000` / `20261125190001` (apply on merge — not applied live in that PR).
+See **ROLES.md** for the full C-suite matrix, passkey setup, and migrations `20261125190000` / `20261125190001` (apply on merge — not applied live in that PR).
 
 ## Setup a salesperson
 
