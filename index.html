@@ -41,6 +41,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="ai-chat-widget.css">
     <link rel="stylesheet" href="terminal-effects.css">
+    <link rel="stylesheet" href="homepage-compact.css">
 </head>
 <body>
     <!-- Terminal Boot Sequence -->
@@ -86,7 +87,6 @@
                     <a href="#products" class="nav-link">Parts</a>
                     <a href="filaments.html" class="nav-link">Filaments</a>
                     <a href="3d-printing.html" class="nav-link">3D Printing</a>
-                    <a href="#locations" class="nav-link">Locations</a>
                     <a href="#contact" class="nav-link">Contact</a>
                     <a href="faq.html" class="nav-link">FAQ</a>
                 </nav>
@@ -136,7 +136,6 @@
                         </svg>
                         3D Print Custom Parts
                     </a>
-                    <button class="btn btn-secondary" onclick="openLocationModal()">Choose Location</button>
                 </div>
                 <div class="hero-features">
                     <div class="feature">
@@ -177,7 +176,7 @@
                     <p>PLA, PETG, ABS, TPU &amp; ASA — filter by diameter, colour, spool weight, brand, and price in KES. Stocked alongside our custom print service.</p>
                     <div class="filaments-feature-actions">
                         <a href="filaments.html" class="btn btn-primary">Shop Filaments</a>
-                        <a href="3d-printing.html" class="btn btn-outline">Custom 3D Print</a>
+                        <a href="3d-printing-department.html" class="btn btn-outline">Request Custom Part</a>
                     </div>
                 </div>
                 <div class="filaments-feature-visual" aria-hidden="true">
@@ -238,109 +237,109 @@
         </div>
     </section>
 
-    <!-- Locations Section -->
-    <section class="locations-section" id="locations">
+    <!-- Our Work Section -->
+    <section class="work-section" id="work">
         <div class="container">
-            <h2 class="section-title">Our Locations</h2>
-            <div class="locations-grid">
-                <div class="location-card">
-                    <div class="location-icon">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#ADB5BD" stroke-width="2">
-                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                            <circle cx="12" cy="10" r="3"></circle>
-                        </svg>
+            <h2 class="section-title">Our Work</h2>
+            <p class="section-subtitle">3D printing innovation, precision manufacturing, and custom solutions</p>
+            <div class="work-grid">
+                <div class="work-item">
+                    <div class="work-thumbnail">
+                        <img src="https://via.placeholder.com/400x225/343A40/ADB5BD?text=Multi-Printer+Setup" alt="3D printers working simultaneously" loading="lazy">
+                        <div class="work-overlay">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                                <rect x="6" y="14" width="12" height="8"></rect>
+                            </svg>
+                        </div>
                     </div>
-                    <h3>Embu Branch</h3>
-                    <p class="location-address">Moi Avenue, Embu Town<br/>Next to Embu Level 5 Hospital</p>
-                    <div class="location-info">
-                        <p><strong>Phone:</strong> +254 714 243 345</p>
-                        <p><strong>Hours:</strong> Mon-Sat: 8AM-6PM</p>
-                        <p><strong>Stock:</strong> 1,200+ parts</p>
-                    </div>
-                    <button class="btn btn-outline" onclick="selectLocation('embu')">Shop Embu</button>
+                    <h3>Multi-Printer Operations</h3>
+                    <p>Simultaneous production capacity</p>
                 </div>
-                <div class="location-card">
-                    <div class="location-icon">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#ADB5BD" stroke-width="2">
-                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                            <circle cx="12" cy="10" r="3"></circle>
-                        </svg>
+                <div class="work-item video-item" data-video-url="">
+                    <div class="work-thumbnail">
+                        <img src="https://via.placeholder.com/400x225/343A40/ADB5BD?text=YouTube+Preview" alt="Knight Watts video showcase" loading="lazy">
+                        <div class="work-overlay">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                        </div>
                     </div>
-                    <h3>Garissa Branch</h3>
-                    <p class="location-address">Garissa Town Center<br/>Opposite County Government Offices</p>
-                    <div class="location-info">
-                        <p><strong>Phone:</strong> +254 714 243 345</p>
-                        <p><strong>Hours:</strong> Mon-Sat: 8AM-6PM</p>
-                        <p><strong>Stock:</strong> 800+ parts</p>
+                    <h3>Project Showcase</h3>
+                    <p>Video coming soon</p>
+                </div>
+                <div class="work-item">
+                    <div class="work-thumbnail">
+                        <img src="https://via.placeholder.com/400x225/343A40/ADB5BD?text=Vision+Render" alt="Future vision render" loading="lazy">
+                        <div class="work-overlay">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                            </svg>
+                        </div>
                     </div>
-                    <button class="btn btn-outline" onclick="selectLocation('garissa')">Shop Garissa</button>
+                    <h3>Vision & Innovation</h3>
+                    <p>Future of manufacturing</p>
+                </div>
+                <div class="work-item video-item" data-video-url="">
+                    <div class="work-thumbnail">
+                        <img src="https://via.placeholder.com/400x225/343A40/ADB5BD?text=Process+Video" alt="Manufacturing process" loading="lazy">
+                        <div class="work-overlay">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <h3>Manufacturing Process</h3>
+                    <p>Video coming soon</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Contact Section -->
-    <section class="contact-section" id="contact">
+    <!-- Contact Section (Compact) -->
+    <section class="contact-section contact-compact" id="contact">
         <div class="container">
             <h2 class="section-title">Get In Touch</h2>
-            <div class="contact-content">
-                <div class="contact-info">
-                    <h3>Need Help?</h3>
-                    <p>Our team is here to help you find the right parts for your vehicle.</p>
-                    <div class="contact-methods">
-                        <div class="contact-method">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-                            </svg>
-                            <div>
-                                <strong>Call Us</strong>
-                                <p>+254 714 243 345 (Embu & Garissa)</p>
-                            </div>
-                        </div>
-                        <div class="contact-method">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                                <polyline points="22,6 12,13 2,6"></polyline>
-                            </svg>
-                            <div>
-                                <strong>Email Us</strong>
-                                <p>info@knightwatts.co.ke</p>
-                            </div>
-                        </div>
-                        <div class="contact-method">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
-                            </svg>
-                            <div>
-                                <strong>WhatsApp</strong>
-                                <p>+254 714 243 345</p>
-                            </div>
-                        </div>
+            <div class="contact-content-compact">
+                <div class="contact-quick-info">
+                    <div class="contact-method-compact">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                        </svg>
+                        <span>+254 714 243 345</span>
+                    </div>
+                    <div class="contact-method-compact">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                            <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
+                        <span>info@knightwatts.co.ke</span>
+                    </div>
+                    <div class="contact-method-compact">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                        </svg>
+                        <span>WhatsApp</span>
                     </div>
                 </div>
-                <form class="contact-form" id="contactForm" data-source="home-contact">
-                    <input type="text" name="name" placeholder="Your Name" required maxlength="100" autocomplete="name" aria-label="Your name">
-                    <input type="tel" name="phone" placeholder="Phone Number" required minlength="5" maxlength="30" autocomplete="tel" aria-label="Phone number">
+                <form class="contact-form contact-form-compact" id="contactForm" data-source="home-contact">
+                    <input type="text" name="name" placeholder="Name" required maxlength="100" autocomplete="name" aria-label="Your name">
+                    <input type="tel" name="phone" placeholder="Phone" required minlength="5" maxlength="30" autocomplete="tel" aria-label="Phone number">
                     <input type="email" name="email" placeholder="Email (optional)" maxlength="254" autocomplete="email" aria-label="Email address (optional)">
-                    <select name="topic" aria-label="What is your message about?">
-                        <option value="parts">Parts enquiry</option>
-                        <option value="3d-printing">3D printing / custom part</option>
-                        <option value="order">An existing order</option>
-                        <option value="general">Something else</option>
-                    </select>
-                    <input type="text" name="vehicle" placeholder="Vehicle Make & Model" maxlength="120" aria-label="Vehicle make and model">
-                    <textarea name="message" placeholder="What parts do you need?" rows="4" required minlength="5" maxlength="2000" aria-label="Your message"></textarea>
-                    <!-- Honeypot: hidden from people, bots tend to fill it -->
+                    <textarea name="message" placeholder="Message" rows="3" required minlength="5" maxlength="2000" aria-label="Your message"></textarea>
                     <div class="hp-field" aria-hidden="true">
                         <label>Leave this field empty
                             <input type="text" name="website" tabindex="-1" autocomplete="off">
                         </label>
                     </div>
-                    <button type="submit" class="btn btn-primary" id="contactSubmitBtn">Send Inquiry</button>
+                    <button type="submit" class="btn btn-primary" id="contactSubmitBtn">Send</button>
                     <p class="contact-form-status" id="contactFormStatus" role="status" aria-live="polite"></p>
-                    <p class="contact-form-hint">Common questions? See our <a href="faq.html">FAQ</a>.</p>
                 </form>
             </div>
+            <p class="contact-hint">More questions? See our <a href="faq.html">FAQ</a></p>
         </div>
     </section>
 

@@ -1,0 +1,343 @@
+/* Homepage Simplification - Compact & Minimal Design */
+
+/* ==================== Compact Product Cards ==================== */
+.products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+    padding: 20px 0;
+}
+
+@media (max-width: 768px) {
+    .products-grid {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+    }
+}
+
+.product-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 12px;
+    transition: all 0.2s;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+}
+
+.product-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--interactive-hover);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.product-card .product-image {
+    width: 100%;
+    aspect-ratio: 1;
+    background: var(--bg-dark);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    overflow: hidden;
+    position: relative;
+}
+
+.product-card .product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.product-card .product-category {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+.product-card .product-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.product-card .product-model {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.product-card .product-footer {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.product-card .product-price {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.product-card .product-location {
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    background: var(--bg-darker);
+    border-radius: 4px;
+    color: var(--text-secondary);
+}
+
+.product-card .product-stock {
+    font-size: 0.7rem;
+    color: var(--success);
+    margin-top: 4px;
+}
+
+.product-card .product-stock.out-of-stock {
+    color: var(--error);
+}
+
+/* ==================== Work/Achievements Section ==================== */
+.work-section {
+    padding: 60px 0;
+    background: var(--bg-dark);
+}
+
+.work-section .section-subtitle {
+    text-align: center;
+    color: var(--text-muted);
+    margin: -10px auto 40px;
+    max-width: 600px;
+}
+
+.work-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+    margin-top: 40px;
+}
+
+@media (max-width: 768px) {
+    .work-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+}
+
+.work-item {
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.work-item:hover {
+    transform: translateY(-4px);
+}
+
+.work-thumbnail {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16/9;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--card-bg);
+    border: 1px solid var(--border-light);
+}
+
+.work-thumbnail img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+}
+
+.work-item:hover .work-thumbnail img {
+    transform: scale(1.05);
+}
+
+.work-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(10, 10, 10, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.work-item:hover .work-overlay {
+    opacity: 1;
+}
+
+.work-overlay svg {
+    color: var(--terminal-blue);
+    filter: drop-shadow(0 0 10px var(--terminal-blue-bright));
+}
+
+.work-item h3 {
+    margin: 12px 0 4px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.work-item p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+/* Video item specific */
+.video-item {
+    cursor: pointer;
+}
+
+.video-item[data-video-url=""] {
+    opacity: 0.7;
+}
+
+/* ==================== Compact Contact Section ==================== */
+.contact-compact {
+    padding: 40px 0;
+    background: var(--bg-darker);
+}
+
+.contact-content-compact {
+    max-width: 900px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 40px;
+    align-items: start;
+}
+
+@media (max-width: 768px) {
+    .contact-content-compact {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+}
+
+.contact-quick-info {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.contact-method-compact {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.contact-method-compact svg {
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.contact-form-compact {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.contact-form-compact textarea {
+    grid-column: 1 / -1;
+}
+
+.contact-form-compact button {
+    grid-column: 1 / -1;
+}
+
+.contact-form-compact input,
+.contact-form-compact textarea {
+    padding: 10px 12px;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+    .contact-form-compact {
+        grid-template-columns: 1fr;
+    }
+}
+
+.contact-hint {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.contact-hint a {
+    color: var(--interactive-default);
+    text-decoration: none;
+}
+
+.contact-hint a:hover {
+    text-decoration: underline;
+}
+
+/* ==================== Tighter Footer ==================== */
+.footer {
+    padding: 40px 0 20px;
+}
+
+.footer-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 30px;
+    margin-bottom: 30px;
+}
+
+.footer-section h4 {
+    font-size: 1rem;
+    margin-bottom: 12px;
+}
+
+.footer-section p,
+.footer-section a {
+    font-size: 0.85rem;
+}
+
+.footer-bottom {
+    padding-top: 20px;
+}
+
+.footer-bottom p {
+    font-size: 0.8rem;
+}
+
+/* ==================== Auto-rotating 3D Models ==================== */
+.product-3d-preview {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.product-3d-preview model-viewer {
+    width: 100%;
+    height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .product-3d-preview model-viewer {
+        --interaction-prompt: none;
+    }
+}
