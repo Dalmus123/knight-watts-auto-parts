@@ -92,9 +92,14 @@ function attachDeliberateActivate(el, callback) {
     });
 }
 
+function hideAuthBoot() {
+    const boot = document.getElementById('authBoot');
+    if (boot) boot.style.display = 'none';
+}
+
 // Initialize
 document.addEventListener('DOMContentLoaded', async () => {
-    // Hide both screens initially while checking auth
+    // Keep login + admin hidden while session resolves (avoids login flash on every reload)
     const loginScreen = document.getElementById('loginScreen');
     const adminPanel = document.getElementById('adminPanel');
     
@@ -103,6 +108,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     // Check if Supabase is configured
     if (!isConfigured()) {
+        hideAuthBoot();
         loginScreen.style.display = 'flex';
         showError('Supabase not configured. Please update supabase/config.js with your project credentials.');
         return;
@@ -112,12 +118,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     supabaseClient = initSupabase();
     
     if (!supabaseClient) {
+        hideAuthBoot();
         loginScreen.style.display = 'flex';
         showError('Failed to initialize Supabase client. Please check the console for errors.');
         return;
     }
     
-    // Check for existing session
+    // Check for existing session — do not show login until this completes
     try {
         const { data: { session }, error } = await supabaseClient.auth.getSession();
         
@@ -128,11 +135,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             await loadUserProfile(session.user);
         } else {
             // No session - show login screen
+            hideAuthBoot();
             loginScreen.style.display = 'flex';
             setupPasskeyLogin();
         }
     } catch (error) {
         console.error('Auth initialization error:', error);
+        hideAuthBoot();
         loginScreen.style.display = 'flex';
         setupPasskeyLogin();
     }
@@ -166,13 +175,43 @@ function setupPasskeyLogin() {
 }
 
 // Service Worker Update Handling — force new versions (stale admin.js omitted ceo/cfo/coo/cos)
-const EXPECTED_SW_CACHE = 'knight-watts-v1.5.2-messages';
+// MUST stay in sync with CACHE_NAME in ../service-worker.js — a mismatch caused infinite ?sw= reloads.
+const EXPECTED_SW_CACHE = 'knight-watts-v1.5.4-sw-reload-guard';
+const SW_RELOAD_STORAGE_PREFIX = 'kw-admin-sw-reloaded:';
 let swForceReloading = false;
 
-function forceAppReload(reason) {
+function swReloadStorageKey(version) {
+    return SW_RELOAD_STORAGE_PREFIX + (version || EXPECTED_SW_CACHE);
+}
+
+function alreadyReloadedForSwVersion(version) {
+    try {
+        return sessionStorage.getItem(swReloadStorageKey(version)) === '1';
+    } catch (_) {
+        return false;
+    }
+}
+
+function markReloadedForSwVersion(version) {
+    try {
+        sessionStorage.setItem(swReloadStorageKey(version), '1');
+    } catch (_) { /* private mode / blocked storage */ }
+}
+
+/**
+ * Reload at most once per SW cache version (sessionStorage).
+ * Prevents controllerchange + FORCE_RELOAD + cache-name-mismatch from looping forever.
+ */
+function forceAppReload(reason, version) {
+    const ver = version || EXPECTED_SW_CACHE;
     if (swForceReloading) return;
+    if (alreadyReloadedForSwVersion(ver)) {
+        console.info('[Admin] Skipping reload (already done for', ver + '):', reason);
+        return;
+    }
     swForceReloading = true;
-    console.info('[Admin] Forcing reload:', reason);
+    markReloadedForSwVersion(ver);
+    console.info('[Admin] Forcing reload once for', ver + ':', reason);
     const url = new URL(window.location.href);
     url.searchParams.set('sw', Date.now().toString(36));
     window.location.replace(url.toString());
@@ -183,11 +222,15 @@ function setupServiceWorkerUpdate() {
 
     navigator.serviceWorker.addEventListener('message', (event) => {
         if (event.data?.type === 'FORCE_RELOAD') {
-            forceAppReload(event.data.reason || 'FORCE_RELOAD');
+            forceAppReload(
+                event.data.reason || 'FORCE_RELOAD',
+                event.data.cacheName || EXPECTED_SW_CACHE
+            );
         }
         if (event.data?.type === 'CACHE_NAME' && event.data.cacheName &&
             event.data.cacheName !== EXPECTED_SW_CACHE) {
-            forceAppReload('cache-name-mismatch');
+            // Aim for the version this page expects — one attempt only
+            forceAppReload('cache-name-mismatch', EXPECTED_SW_CACHE);
         }
     });
 
@@ -218,7 +261,7 @@ function setupServiceWorkerUpdate() {
             });
         });
 
-        // Ask the active worker its cache name; mismatch → reload
+        // Ask the active worker its cache name; mismatch → one reload for EXPECTED
         if (navigator.serviceWorker.controller) {
             navigator.serviceWorker.controller.postMessage({ type: 'GET_CACHE_NAME' });
         }
@@ -228,11 +271,25 @@ function setupServiceWorkerUpdate() {
         setInterval(() => registration.update().catch(() => {}), 30000);
     }).catch((err) => console.warn('SW register failed', err));
 
-    // Handle controller change (when new SW takes over)
+    // Handle controller change (when new SW takes over) — once per expected version
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-        forceAppReload('controllerchange');
+        forceAppReload('controllerchange', EXPECTED_SW_CACHE);
     });
 }
+
+// Test / debug hook — reset in-page + session guards (used by headless reload-loop checks)
+window.__kwAdminSwTest = {
+    get expected() { return EXPECTED_SW_CACHE; },
+    forceAppReload,
+    resetGuard() {
+        swForceReloading = false;
+        try {
+            Object.keys(sessionStorage)
+                .filter((k) => k.startsWith(SW_RELOAD_STORAGE_PREFIX))
+                .forEach((k) => sessionStorage.removeItem(k));
+        } catch (_) { /* ignore */ }
+    }
+};
 
 function showUpdateNotification() {
     const notification = document.getElementById('updateNotification');
@@ -266,9 +323,9 @@ function setupAuthListeners() {
     // Logout button
     document.getElementById('logoutBtn')?.addEventListener('click', handleLogout);
     
-    // Listen for auth state changes
+    // Listen for auth state changes (ignore INITIAL_SESSION / TOKEN_REFRESHED — no login flash)
     supabaseClient.auth.onAuthStateChange(async (event, session) => {
-        if (event === 'SIGNED_IN') {
+        if (event === 'SIGNED_IN' && session?.user) {
             await loadUserProfile(session.user);
         } else if (event === 'SIGNED_OUT') {
             hasLandedOnRoleHome = false;
@@ -374,6 +431,7 @@ async function loadUserProfile(user) {
 }
 
 function showLoginScreen() {
+    hideAuthBoot();
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('adminPanel').style.display = 'none';
     if (typeof removePasswordGates === 'function') removePasswordGates();
@@ -395,6 +453,7 @@ function showAdminPanel() {
         abortPasskeyConditionalUI('show-admin-panel');
     }
 
+    hideAuthBoot();
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('adminPanel').style.display = 'flex';
     
