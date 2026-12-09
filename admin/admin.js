@@ -114,8 +114,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
     
-    // Initialize Supabase client with admin storage key
-    supabaseClient = initSupabase({ storageKey: 'knight-watts-admin-auth' });
+    // Initialize Supabase client
+    supabaseClient = initSupabase();
     
     if (!supabaseClient) {
         hideAuthBoot();
@@ -176,7 +176,10 @@ function setupPasskeyLogin() {
 
 // Service Worker Update Handling — force new versions (stale admin.js omitted ceo/cfo/coo/cos)
 // MUST stay in sync with CACHE_NAME in ../service-worker.js — a mismatch caused infinite ?sw= reloads.
-const EXPECTED_SW_CACHE = 'knight-watts-v1.5.9-modern';
+const EXPECTED_SW_CACHE = 'knight-watts-v1.5.10-modern';
+
+// Sign-out reason tracking — preserve error messages across SIGNED_OUT event
+let pendingSignOutReason = null;
 const SW_RELOAD_STORAGE_PREFIX = 'kw-admin-sw-reloaded:';
 let swForceReloading = false;
 
@@ -328,8 +331,20 @@ function setupAuthListeners() {
         if (event === 'SIGNED_IN' && session?.user) {
             await loadUserProfile(session.user);
         } else if (event === 'SIGNED_OUT') {
+            console.warn('[Admin Auth] SIGNED_OUT event:', pendingSignOutReason || 'user logout');
             hasLandedOnRoleHome = false;
             showLoginScreen();
+            
+            // Preserve any pending error message set before signOut was called
+            if (pendingSignOutReason) {
+                const errorDiv = document.getElementById('loginError');
+                if (errorDiv && errorDiv.textContent && errorDiv.style.display === 'block') {
+                    // Error already visible, preserve it
+                    console.info('[Admin Auth] Preserving sign-out error message:', errorDiv.textContent);
+                }
+                pendingSignOutReason = null; // Clear after SIGNED_OUT handled
+            }
+            
             setupPasskeyLogin();
         }
     });
@@ -361,13 +376,21 @@ async function handleLogin(e) {
 
 async function handleLogout() {
     try {
+        console.warn('[Admin Auth] Manual logout initiated');
+        pendingSignOutReason = 'USER_LOGOUT';
         await supabaseClient.auth.signOut();
     } catch (error) {
         console.error('Logout error:', error);
+        pendingSignOutReason = null;
     }
 }
 
-async function denyStaffAccess(message) {
+async function denyStaffAccess(message, reasonCode) {
+    console.warn('[Admin Auth] Denying staff access:', reasonCode || 'UNKNOWN', '-', message);
+    
+    // Set reason BEFORE showing login or signing out
+    pendingSignOutReason = reasonCode || 'ACCESS_DENIED';
+    
     showLoginScreen();
     const errorDiv = document.getElementById('loginError');
     if (errorDiv) {
@@ -376,10 +399,12 @@ async function denyStaffAccess(message) {
     } else {
         alert(message);
     }
+    
     try {
         await supabaseClient.auth.signOut();
     } catch (error) {
         console.error('Sign-out after denied access failed:', error);
+        pendingSignOutReason = null;
     }
 }
 
@@ -394,9 +419,13 @@ async function loadUserProfile(user) {
         if (error) {
             if (error.code === 'PGRST116') {
                 // Profile doesn't exist — customer or unset account; not staff
-                await denyStaffAccess('This account is not authorized for the admin panel. You have been signed out.');
+                await denyStaffAccess(
+                    'This account is not authorized for the admin panel. You have been signed out.',
+                    'NO_PROFILE_ROW'
+                );
                 return;
             }
+            console.error('[Admin Auth] Profile load error:', error);
             throw error;
         }
         
@@ -406,7 +435,8 @@ async function loadUserProfile(user) {
         const allowedRoles = Array.from(new Set([...fallbackStaff, ...fromRolesJs]));
         if (!allowedRoles.includes(profile.role)) {
             await denyStaffAccess(
-                `Access denied for role "${profile.role}". This admin panel is for staff only. You have been signed out.`
+                `Access denied for role "${profile.role}". This admin panel is for staff only. You have been signed out.`,
+                'ROLE_NOT_ALLOWED'
             );
             return;
         }
@@ -416,6 +446,7 @@ async function loadUserProfile(user) {
 
         // Forced first-login / post-reset password change — block all admin pages
         if (profile.must_change_password) {
+            console.warn('[Admin Auth] Password change required for user:', user.email);
             if (typeof removePasswordGates === 'function') removePasswordGates();
             if (typeof showMustChangePasswordScreen === 'function') {
                 showMustChangePasswordScreen(profile);

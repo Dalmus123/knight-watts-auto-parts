@@ -24,21 +24,15 @@ const supabaseConfig = {
 };
 
 // Initialize Supabase client with session persistence (requires @supabase/supabase-js ≥ 2.105 for passkeys)
-function initSupabase(options) {
+function initSupabase() {
   if (typeof window !== 'undefined' && window.supabase && window.supabase.createClient) {
-    // Use different storage keys for shop vs admin to avoid conflicts
-    var storageKey = (options && options.storageKey) || 'knight-watts-shop-auth';
-    
-    // Admin pages should explicitly pass storageKey: 'knight-watts-admin-auth'
-    // Shop pages use 'knight-watts-shop-auth' by default
-    
     return window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
         storage: window.localStorage,
-        storageKey: storageKey,
+        storageKey: 'knight-watts-admin-auth',
         // Experimental passkey / WebAuthn API (registerPasskey, signInWithPasskey)
         experimental: { passkey: true }
       }
