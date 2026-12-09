@@ -169,14 +169,23 @@ function setupPasskeyLogin() {
         passkeyButtonId: 'loginPasskeyBtn',
         errorDivId: 'loginError',
         onSignedIn: async (data) => {
-            if (data?.user) await loadUserProfile(data.user);
+            // Don't call loadUserProfile here - the SIGNED_IN listener handles it
+            // Calling it twice caused race conditions and duplicate showAdminPanel calls
+            console.info('[Admin Auth] Passkey sign-in succeeded, waiting for SIGNED_IN event');
         }
     });
 }
 
 // Service Worker Update Handling — force new versions (stale admin.js omitted ceo/cfo/coo/cos)
 // MUST stay in sync with CACHE_NAME in ../service-worker.js — a mismatch caused infinite ?sw= reloads.
-const EXPECTED_SW_CACHE = 'knight-watts-v1.5.8-modern';
+const EXPECTED_SW_CACHE = 'knight-watts-v1.5.11-modern';
+
+// Sign-out reason tracking — preserve error messages across SIGNED_OUT event
+let pendingSignOutReason = null;
+
+// Login grace period — block SW reload for 3s after SIGNED_IN to let passkey session persist
+let lastSignInTimestamp = 0;
+const LOGIN_GRACE_PERIOD_MS = 3000;
 const SW_RELOAD_STORAGE_PREFIX = 'kw-admin-sw-reloaded:';
 let swForceReloading = false;
 
@@ -201,6 +210,11 @@ function markReloadedForSwVersion(version) {
 /**
  * Reload at most once per SW cache version (sessionStorage).
  * Prevents controllerchange + FORCE_RELOAD + cache-name-mismatch from looping forever.
+ * 
+ * CRITICAL: Delays reload for LOGIN_GRACE_PERIOD_MS after SIGNED_IN to let passkey
+ * session persist to localStorage. Without this, reload happens mid-login and the
+ * experimental passkey API hasn't written the session yet, so getSession() returns
+ * null and user sees login screen (the "flash then kicked out" bug).
  */
 function forceAppReload(reason, version) {
     const ver = version || EXPECTED_SW_CACHE;
@@ -209,9 +223,19 @@ function forceAppReload(reason, version) {
         console.info('[Admin] Skipping reload (already done for', ver + '):', reason);
         return;
     }
+    
+    // CRITICAL: Wait for passkey session to persist after SIGNED_IN
+    const timeSinceSignIn = Date.now() - lastSignInTimestamp;
+    if (lastSignInTimestamp > 0 && timeSinceSignIn < LOGIN_GRACE_PERIOD_MS) {
+        const remaining = LOGIN_GRACE_PERIOD_MS - timeSinceSignIn;
+        console.warn('[Admin] Delaying SW reload for', remaining + 'ms to let passkey session persist');
+        setTimeout(() => forceAppReload(reason, version), remaining);
+        return;
+    }
+    
     swForceReloading = true;
     markReloadedForSwVersion(ver);
-    console.info('[Admin] Forcing reload once for', ver + ':', reason);
+    console.warn('[Admin] Forcing reload for', ver + ':', reason, '(sign-in', timeSinceSignIn + 'ms ago)');
     const url = new URL(window.location.href);
     url.searchParams.set('sw', Date.now().toString(36));
     window.location.replace(url.toString());
@@ -326,10 +350,25 @@ function setupAuthListeners() {
     // Listen for auth state changes (ignore INITIAL_SESSION / TOKEN_REFRESHED — no login flash)
     supabaseClient.auth.onAuthStateChange(async (event, session) => {
         if (event === 'SIGNED_IN' && session?.user) {
+            console.info('[Admin Auth] SIGNED_IN event, loading profile for:', session.user.email);
+            lastSignInTimestamp = Date.now();
             await loadUserProfile(session.user);
         } else if (event === 'SIGNED_OUT') {
+            console.warn('[Admin Auth] SIGNED_OUT event:', pendingSignOutReason || 'user logout');
+            lastSignInTimestamp = 0;
             hasLandedOnRoleHome = false;
             showLoginScreen();
+            
+            // Preserve any pending error message set before signOut was called
+            if (pendingSignOutReason) {
+                const errorDiv = document.getElementById('loginError');
+                if (errorDiv && errorDiv.textContent && errorDiv.style.display === 'block') {
+                    // Error already visible, preserve it
+                    console.info('[Admin Auth] Preserving sign-out error message:', errorDiv.textContent);
+                }
+                pendingSignOutReason = null; // Clear after SIGNED_OUT handled
+            }
+            
             setupPasskeyLogin();
         }
     });
@@ -361,13 +400,21 @@ async function handleLogin(e) {
 
 async function handleLogout() {
     try {
+        console.warn('[Admin Auth] Manual logout initiated');
+        pendingSignOutReason = 'USER_LOGOUT';
         await supabaseClient.auth.signOut();
     } catch (error) {
         console.error('Logout error:', error);
+        pendingSignOutReason = null;
     }
 }
 
-async function denyStaffAccess(message) {
+async function denyStaffAccess(message, reasonCode) {
+    console.warn('[Admin Auth] Denying staff access:', reasonCode || 'UNKNOWN', '-', message);
+    
+    // Set reason BEFORE showing login or signing out
+    pendingSignOutReason = reasonCode || 'ACCESS_DENIED';
+    
     showLoginScreen();
     const errorDiv = document.getElementById('loginError');
     if (errorDiv) {
@@ -376,10 +423,12 @@ async function denyStaffAccess(message) {
     } else {
         alert(message);
     }
+    
     try {
         await supabaseClient.auth.signOut();
     } catch (error) {
         console.error('Sign-out after denied access failed:', error);
+        pendingSignOutReason = null;
     }
 }
 
@@ -394,9 +443,13 @@ async function loadUserProfile(user) {
         if (error) {
             if (error.code === 'PGRST116') {
                 // Profile doesn't exist — customer or unset account; not staff
-                await denyStaffAccess('This account is not authorized for the admin panel. You have been signed out.');
+                await denyStaffAccess(
+                    'This account is not authorized for the admin panel. You have been signed out.',
+                    'NO_PROFILE_ROW'
+                );
                 return;
             }
+            console.error('[Admin Auth] Profile load error:', error);
             throw error;
         }
         
@@ -406,7 +459,8 @@ async function loadUserProfile(user) {
         const allowedRoles = Array.from(new Set([...fallbackStaff, ...fromRolesJs]));
         if (!allowedRoles.includes(profile.role)) {
             await denyStaffAccess(
-                `Access denied for role "${profile.role}". This admin panel is for staff only. You have been signed out.`
+                `Access denied for role "${profile.role}". This admin panel is for staff only. You have been signed out.`,
+                'ROLE_NOT_ALLOWED'
             );
             return;
         }
@@ -416,6 +470,7 @@ async function loadUserProfile(user) {
 
         // Forced first-login / post-reset password change — block all admin pages
         if (profile.must_change_password) {
+            console.warn('[Admin Auth] Password change required for user:', user.email);
             if (typeof removePasswordGates === 'function') removePasswordGates();
             if (typeof showMustChangePasswordScreen === 'function') {
                 showMustChangePasswordScreen(profile);

@@ -5,7 +5,7 @@
 // IMPORTANT: bump CACHE_NAME on every admin auth / role change so iPhone PWAs
 // drop stale admin.js (old allowlists that rejected ceo/cfo/coo/cos).
 
-const CACHE_NAME = 'knight-watts-v1.5.8-modern';
+const CACHE_NAME = 'knight-watts-v1.5.11-modern';
 const OFFLINE_PATH = '/offline.html';
 
 // Site root from SW script directory — works for:
@@ -40,6 +40,7 @@ const STATIC_ASSETS = [
   basePath + '/js/referral.js',
   basePath + '/js/backend-integration.js',
   basePath + '/js/contact-form.js',
+  basePath + '/js/auth-config.js',
   basePath + '/grokbot.js',
   basePath + '/ai-chat-widget.js',
   basePath + '/ai-chat-widget.css',
