@@ -40,6 +40,7 @@ const STATIC_ASSETS = [
   basePath + '/js/referral.js',
   basePath + '/js/backend-integration.js',
   basePath + '/js/contact-form.js',
+  basePath + '/js/auth-config.js',
   basePath + '/grokbot.js',
   basePath + '/ai-chat-widget.js',
   basePath + '/ai-chat-widget.css',
